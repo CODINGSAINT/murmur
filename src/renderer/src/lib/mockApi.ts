@@ -1210,6 +1210,15 @@ export function createMockApi(): MurmurApi {
       return { relativePath, content: found?.content ?? '# Note not found' }
     },
 
+    // ── Git Worktree Isolation ──
+    async worktreeDiff() {
+      return { files: ['schema.sql'], diff: '+ALTER TABLE users ADD COLUMN role TEXT;' }
+    },
+    async worktreeMerge() {
+      return { ok: true, message: 'Merged branch cleanly (preview mode).' }
+    },
+    async worktreeDiscard() {},
+
     onEvent(listener) {
       listeners.add(listener)
       return () => {

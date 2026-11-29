@@ -52,7 +52,7 @@ Murmur wraps the CLIs already installed on your machine into a single native des
 |---|---|
 | **Direct (1:1)** | Ongoing conversation with native CLI session resume (`--resume`, `codex exec resume`, `--conversation`, `--session`) and automatic transcript fallback. |
 | **Mention (`@handle`)** | Group room where only `@mentioned` agents respond. |
-| **Council** | Every participant answers in parallel, displayed in side-by-side comparison cards. |
+| **Council** | Every participant answers in parallel, displayed in side-by-side comparison cards — with **automatic per-agent `git worktree` isolation** (inline Diff, Merge, and Discard) so parallel edits never collide. |
 | **Relay** | Agents respond sequentially, each reading the previous agent's output. |
 | **1-Click Handoff** | Pass any unfinished or rate-limited turn (plus tool history & log tail) straight to another agent. |
 

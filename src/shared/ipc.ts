@@ -137,6 +137,11 @@ export interface MurmurApi {
   getBrainSummary(): Promise<BrainSummary>
   readBrainNote(relativePath: string): Promise<{ relativePath: string; content: string }>
 
+  // git worktree isolation (Council parallel edits)
+  worktreeDiff(worktreePath: string): Promise<{ files: string[]; diff: string }>
+  worktreeMerge(conversationId: string, messageId: string): Promise<{ ok: boolean; message: string }>
+  worktreeDiscard(conversationId: string, messageId: string): Promise<void>
+
   // events
   onEvent(listener: (event: MurmurEvent) => void): () => void
 }
@@ -198,7 +203,10 @@ export const API_METHODS = [
   'narSavePronunciations',
   'narSetOutputDir',
   'getBrainSummary',
-  'readBrainNote'
+  'readBrainNote',
+  'worktreeDiff',
+  'worktreeMerge',
+  'worktreeDiscard'
 ] as const satisfies readonly Exclude<keyof MurmurApi, 'onEvent'>[]
 
 export const EVENT_CHANNEL = 'murmur:event'

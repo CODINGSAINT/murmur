@@ -14,6 +14,7 @@ import type {
   Conversation,
   ConversationDraft,
   McpConnectionDraft,
+  Message,
   MurmurEvent,
   NarrationGenerateInput,
   NarrationPronunciation,
@@ -29,6 +30,7 @@ import type {
 } from '../shared/types'
 import { getBrainSummary, readBrainNote } from './brain/service'
 import type { MurmurOrchestrator } from './engine'
+import { cleanupWorktree, inspectWorktreeChanges, mergeWorktreeIntoMain } from './engine/worktree'
 import type { McpHubService } from './mcp/hub'
 import type { RuntimeRegistry } from './runtimes'
 import type { MurmurStore } from './store'
@@ -278,7 +280,43 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
     // ── shared brain vault ──
     getBrainSummary: async () => getBrainSummary(store.getSettings().memoryDir),
     readBrainNote: async (_, relativePath: string) =>
-      readBrainNote(store.getSettings().memoryDir, relativePath)
+      readBrainNote(store.getSettings().memoryDir, relativePath),
+
+    // ── git worktree isolation ──
+    worktreeDiff: async (_, worktreePath: string) => inspectWorktreeChanges(worktreePath),
+
+    worktreeMerge: async (_, conversationId: string, messageId: string) => {
+      const msg = store.getMessage(conversationId, messageId)
+      if (!msg?.worktree) {
+        return { ok: false, message: 'No git worktree attached to this message.' }
+      }
+      const res = await mergeWorktreeIntoMain(
+        msg.worktree.path,
+        msg.worktree.repoPath,
+        msg.worktree.branch
+      )
+      if (res.ok) {
+        const updated: Message = {
+          ...msg,
+          worktree: { ...msg.worktree, merged: true, cleaned: true }
+        }
+        store.updateMessage(updated, true)
+        broadcastEvent({ type: 'message.upserted', message: updated })
+      }
+      return res
+    },
+
+    worktreeDiscard: async (_, conversationId: string, messageId: string) => {
+      const msg = store.getMessage(conversationId, messageId)
+      if (!msg?.worktree) return
+      await cleanupWorktree(msg.worktree.path, msg.worktree.repoPath, msg.worktree.branch)
+      const updated: Message = {
+        ...msg,
+        worktree: { ...msg.worktree, cleaned: true, changedFiles: 0 }
+      }
+      store.updateMessage(updated, true)
+      broadcastEvent({ type: 'message.upserted', message: updated })
+    }
   }
 
   for (const method of API_METHODS) {

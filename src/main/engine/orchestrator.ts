@@ -13,6 +13,12 @@ import { MurmurStore, newId } from '../store'
 import { classifyError, isSessionResumeError } from './errors'
 import { assembleHandoffPrompt, assemblePrompt } from './prompt'
 import { buildInvocation, startCliRun, type ActiveRunHandle } from './runner'
+import {
+  cleanupWorktree,
+  createAgentWorktree,
+  inspectWorktreeChanges,
+  type WorktreeInfo
+} from './worktree'
 
 export interface OrchestratorOptions {
   store: MurmurStore
@@ -164,8 +170,13 @@ export class MurmurOrchestrator {
     if (conv.kind === 'group' && conv.strategy === 'relay' && agentMessages.length > 1) {
       void this.runRelaySequence(conv.id, agentMessages, input.text)
     } else {
+      const useWorktree =
+        conv.kind === 'group' &&
+        conv.strategy === 'council' &&
+        agentMessages.length > 1 &&
+        conv.worktreeIsolation !== false
       for (const msg of agentMessages) {
-        const p = this.executeAgentMessage(conv.id, msg, { latestUserText: input.text })
+        const p = this.executeAgentMessage(conv.id, msg, { latestUserText: input.text, useWorktree })
         this.runPromises.set(msg.id, p)
         p.finally(() => this.runPromises.delete(msg.id))
       }
@@ -363,6 +374,7 @@ export class MurmurOrchestrator {
     opts: {
       latestUserText?: string
       forceFresh?: boolean
+      useWorktree?: boolean
       handoff?: {
         fromAgent?: Agent
         sourceMessage: Message
@@ -408,7 +420,26 @@ export class MurmurOrchestrator {
     }
 
     const settings = this.store.getSettings()
-    const cwd = conv.workspace || agent.workspace || settings.defaultWorkspace || process.cwd()
+    const baseCwd = conv.workspace || agent.workspace || settings.defaultWorkspace || process.cwd()
+    let worktree: WorktreeInfo | null = null
+    if (opts.useWorktree) {
+      worktree = await createAgentWorktree(baseCwd, agent.handle, message.id)
+      if (worktree) {
+        message = {
+          ...message,
+          worktree: {
+            path: worktree.path,
+            repoPath: worktree.repoPath,
+            branch: worktree.branch,
+            baseBranch: worktree.baseBranch,
+            changedFiles: 0
+          }
+        }
+        this.store.updateMessage(message, true)
+        this.emit({ type: 'message.upserted', message })
+      }
+    }
+    const cwd = worktree ? worktree.path : baseCwd
     const allAgents = this.store.listAgents()
     const participants = conv.agentIds
       .map((id) => allAgents.find((a) => a.id === id))
@@ -604,6 +635,29 @@ export class MurmurOrchestrator {
         this.setPresence(agent.id, 'idle', conversationId)
         if (capturedSessionId) {
           this.store.setSession(conversationId, agent.id, capturedSessionId, live.id)
+        }
+      }
+
+      if (worktree) {
+        const inspected = await inspectWorktreeChanges(worktree.path)
+        if (inspected.files.length === 0) {
+          await cleanupWorktree(worktree.path, worktree.repoPath, worktree.branch)
+          live.worktree = {
+            path: worktree.path,
+            repoPath: worktree.repoPath,
+            branch: worktree.branch,
+            baseBranch: worktree.baseBranch,
+            changedFiles: 0,
+            cleaned: true
+          }
+        } else {
+          live.worktree = {
+            path: worktree.path,
+            repoPath: worktree.repoPath,
+            branch: worktree.branch,
+            baseBranch: worktree.baseBranch,
+            changedFiles: inspected.files.length
+          }
         }
       }
 

@@ -105,6 +105,8 @@ export interface Conversation {
   strategy: GroupStrategy
   /** Overrides each agent's workspace for this conversation. */
   workspace?: string
+  /** In Council mode, isolate each parallel agent in its own git worktree (default true). */
+  worktreeIsolation?: boolean
   pinned?: boolean
   createdAt: number
   updatedAt: number
@@ -161,6 +163,16 @@ export interface Message {
   mentions?: string[]
   /** Set when this message is a handoff continuation from another agent's message. */
   handoffFrom?: { agentId: string; messageId: string }
+  /** Isolated git worktree created for this agent run (Council parallel edits). */
+  worktree?: {
+    path: string
+    repoPath: string
+    branch: string
+    baseBranch: string
+    changedFiles?: number
+    merged?: boolean
+    cleaned?: boolean
+  }
   /** CLI command actually executed (display only, prompt redacted). */
   command?: string
 }

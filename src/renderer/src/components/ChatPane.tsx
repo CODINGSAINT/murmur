@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   Folder,
+  GitBranch,
   MessageSquarePlus,
   SlidersHorizontal,
   Sparkles
@@ -245,6 +246,34 @@ export function ChatPane({ resolvedTheme }: ChatPaneProps): React.JSX.Element {
                 )
               })}
             </div>
+          )}
+
+          {/* Worktree Isolation toggle for Council groups */}
+          {conversation.kind === 'group' && conversation.strategy === 'council' && (
+            <button
+              type="button"
+              onClick={() =>
+                updateConversation(conversation.id, {
+                  worktreeIsolation: conversation.worktreeIsolation === false ? true : false
+                })
+              }
+              title={
+                conversation.worktreeIsolation !== false
+                  ? 'Git worktree isolation ON — each parallel Council agent gets its own branch & checkout so edits never collide'
+                  : 'Git worktree isolation OFF — click to isolate parallel Council edits in separate git worktrees'
+              }
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors',
+                conversation.worktreeIsolation !== false
+                  ? 'border-[var(--success)]/35 bg-[var(--success)]/10 text-[var(--success)]'
+                  : 'border-[var(--border-subtle)] bg-[var(--bg-input)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              <GitBranch className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">
+                {conversation.worktreeIsolation !== false ? 'Worktrees' : 'Shared CWD'}
+              </span>
+            </button>
           )}
 
           {/* Workspace chip */}

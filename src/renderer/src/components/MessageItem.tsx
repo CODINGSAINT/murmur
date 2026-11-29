@@ -6,17 +6,21 @@ import {
   Check,
   ChevronRight,
   Copy,
+  GitBranch,
+  GitMerge,
   KeyRound,
   Loader2,
   RefreshCw,
   Square,
-  TerminalSquare
+  TerminalSquare,
+  Trash2
 } from 'lucide-react'
 import { motion } from 'motion/react'
 import type { Agent, AgentPresence, Message, RuntimeInfo } from '../../../shared/types'
 import { AgentAvatar } from './Avatar'
 import { MarkdownContent } from './MarkdownContent'
 import { cn, formatCost, formatDuration } from '../lib/utils'
+import { getApi } from '../lib/api'
 
 interface MessageItemProps {
   message: Message
@@ -65,6 +69,9 @@ export const MessageItem = memo(function MessageItem({
   const [copied, setCopied] = useState(false)
   const [handoffOpen, setHandoffOpen] = useState(false)
   const [handoffNote, setHandoffNote] = useState('')
+  const [wtBusy, setWtBusy] = useState(false)
+  const [wtDiff, setWtDiff] = useState<{ files: string[]; diff: string } | null>(null)
+  const [wtNotice, setWtNotice] = useState<string | null>(null)
 
   // System banner (e.g. handoff)
   if (message.role === 'system') {
@@ -297,6 +304,102 @@ export const MessageItem = memo(function MessageItem({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Isolated Git Worktree Bar (Council parallel edits) */}
+      {message.worktree && (
+        <div className="mt-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-input)] px-3 py-2 text-[11.5px]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+              <GitBranch className="h-3.5 w-3.5 text-[var(--success)]" />
+              <span className="font-mono text-[11px]">{message.worktree.branch}</span>
+              {message.worktree.merged ? (
+                <span className="rounded-md bg-[var(--success)]/15 px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--success)]">
+                  Merged
+                </span>
+              ) : message.worktree.cleaned ? (
+                <span className="text-[10.5px] text-[var(--text-muted)]">No file changes (cleaned)</span>
+              ) : (
+                <span className="rounded-md bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--accent)]">
+                  {message.worktree.changedFiles ?? 0} file{(message.worktree.changedFiles ?? 0) === 1 ? '' : 's'} changed
+                </span>
+              )}
+            </div>
+
+            {!message.worktree.cleaned && !message.worktree.merged && (message.worktree.changedFiles ?? 0) > 0 && (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={wtBusy}
+                  onClick={async () => {
+                    if (wtDiff) {
+                      setWtDiff(null)
+                      return
+                    }
+                    setWtBusy(true)
+                    try {
+                      const api = await getApi()
+                      setWtDiff(await api.worktreeDiff(message.worktree!.path))
+                    } finally {
+                      setWtBusy(false)
+                    }
+                  }}
+                  className="rounded-lg border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:text-[var(--text-primary)]"
+                >
+                  {wtDiff ? 'Hide diff' : 'Diff'}
+                </button>
+                <button
+                  type="button"
+                  disabled={wtBusy}
+                  onClick={async () => {
+                    setWtBusy(true)
+                    setWtNotice(null)
+                    try {
+                      const api = await getApi()
+                      const res = await api.worktreeMerge(message.conversationId, message.id)
+                      setWtNotice(res.message)
+                      if (res.ok) setWtDiff(null)
+                    } finally {
+                      setWtBusy(false)
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--success)]/15 px-2 py-1 text-[11px] font-medium text-[var(--success)] hover:bg-[var(--success)]/25"
+                >
+                  <GitMerge className="h-3 w-3" />
+                  <span>Merge</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={wtBusy}
+                  onClick={async () => {
+                    setWtBusy(true)
+                    try {
+                      const api = await getApi()
+                      await api.worktreeDiscard(message.conversationId, message.id)
+                      setWtDiff(null)
+                    } finally {
+                      setWtBusy(false)
+                    }
+                  }}
+                  title="Discard temporary worktree"
+                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] text-[var(--text-muted)] hover:bg-[var(--danger-soft)] hover:text-[var(--danger)]"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {wtNotice && (
+            <div className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{wtNotice}</div>
+          )}
+
+          {wtDiff && (
+            <pre className="murmur-scroll mt-2 max-h-56 overflow-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-code)] p-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
+              {wtDiff.diff || wtDiff.files.join('\n') || 'No diff available.'}
+            </pre>
+          )}
         </div>
       )}
 
