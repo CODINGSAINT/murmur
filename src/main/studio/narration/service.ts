@@ -10,6 +10,7 @@ import type {
 } from '../../../shared/types'
 import type { McpHubService } from '../../mcp/hub'
 import { ensureDir, makeId, readJsonFile, writeJsonAtomic } from '../fs-utils'
+import { LocalVoiceStudio } from './local'
 
 interface PersistedNarrationState {
   voices: NarrationVoice[]
@@ -20,6 +21,7 @@ interface PersistedNarrationState {
 }
 
 export interface NarrationServiceOptions {
+  localStudioDir?: string
   baseDir: string
   mcpHub?: McpHubService
   emit?: (event: MurmurEvent) => void
@@ -228,8 +230,10 @@ export class NarrationService {
   private readonly mcpHub?: McpHubService
   private readonly emit?: (event: MurmurEvent) => void
   private state: PersistedNarrationState
+  private local: LocalVoiceStudio
 
   constructor(opts: NarrationServiceOptions) {
+    this.local = new LocalVoiceStudio(opts.localStudioDir)
     ensureDir(opts.baseDir)
     const defaultOutputDir = path.join(opts.baseDir, 'outputs')
     ensureDir(defaultOutputDir)
@@ -287,19 +291,33 @@ export class NarrationService {
       pronunciations: this.state.pronunciations.map((p) => ({ ...p })),
       outputDir: this.state.outputDir,
       expandRupees: this.state.expandRupees,
-      localEngineAvailable: false,
+      localEngineAvailable: this.local.installed,
       aiawaazConnected: this.isAiAwaazConnected()
     }
   }
 
   async refreshVoices(): Promise<NarrationState> {
+    if (this.local.installed) {
+      try {
+        const voices = await this.local.listVoices()
+        this.state.voices = [
+          ...this.state.voices.filter((voice) => voice.engine !== 'local-gpu'),
+          ...voices
+        ]
+        this.persist()
+      } catch {
+        // Preserve saved voices while the local server is offline; generation reports its error.
+      }
+    }
     if (this.mcpHub && this.isAiAwaazConnected()) {
       try {
         const raw = await this.mcpHub.callTool('aiawaaz', 'list_voices', {})
         const payload = extractMcpPayload(raw)
         const list = Array.isArray(payload)
           ? payload
-          : payload && typeof payload === 'object' && Array.isArray((payload as { voices?: unknown[] }).voices)
+          : payload &&
+              typeof payload === 'object' &&
+              Array.isArray((payload as { voices?: unknown[] }).voices)
             ? (payload as { voices: unknown[] }).voices
             : []
 
@@ -333,15 +351,30 @@ export class NarrationService {
     return this.getState()
   }
 
+  async connectLocalStudio(directory: string): Promise<NarrationState> {
+    const local = new LocalVoiceStudio(directory)
+    if (!local.root || path.resolve(local.root) !== path.resolve(directory))
+      throw new Error('Choose your Voice Studio folder containing data/api-token.json.')
+    const voices = await local.listVoices()
+    this.local = local
+    this.state.voices = [
+      ...this.state.voices.filter((voice) => voice.engine !== 'local-gpu'),
+      ...voices
+    ]
+    this.persist()
+    this.emitChanged()
+    return this.getState()
+  }
+
   async generate(input: NarrationGenerateInput): Promise<NarrationJob> {
-    const voice = this.state.voices.find((v) => v.id === input.voiceId || v.name === input.voiceId)
+    const voice = this.state.voices.find(
+      (v) => v.engine === input.engine && (v.id === input.voiceId || v.name === input.voiceId)
+    )
     const voiceName = voice?.name || input.voiceId || 'Nikhil'
     const shouldExpand = input.expandRupees ?? this.state.expandRupees
-    const preparedScript = prepareNarrationText(
-      input.script,
-      this.state.pronunciations,
-      shouldExpand
-    )
+    const preparedScript = input.preserveTechnicalTerms
+      ? input.script
+      : prepareNarrationText(input.script, this.state.pronunciations, shouldExpand)
 
     const job: NarrationJob = {
       id: makeId('nar'),
@@ -362,9 +395,20 @@ export class NarrationService {
     this.emitChanged()
 
     if (input.engine === 'local-gpu') {
-      job.status = 'error'
-      job.error =
-        'Local GPU TTS engine is not installed in this environment. Switch engine to AI Awaaz and connect it in MCP Hub.'
+      try {
+        const result = await this.local.generate(
+          input,
+          preparedScript,
+          input.outputDir?.trim() || this.state.outputDir
+        )
+        job.status = 'done'
+        job.outputPath = result.outputPath
+        job.durationSec = result.durationSec
+      } catch (error) {
+        job.status = 'error'
+        job.error =
+          error instanceof Error ? error.message : 'Local Voice Studio could not generate speech.'
+      }
       this.persist()
       this.emitChanged()
       return { ...job }
@@ -383,8 +427,7 @@ export class NarrationService {
       const outDir = input.outputDir?.trim() || this.state.outputDir
       ensureDir(outDir)
 
-      const segments =
-        input.format === 'podcast' ? parsePodcastScript(preparedScript) : undefined
+      const segments = input.format === 'podcast' ? parsePodcastScript(preparedScript) : undefined
 
       const raw = await this.mcpHub.callTool('aiawaaz', 'generate_speech', {
         text: preparedScript,
@@ -490,8 +533,7 @@ export class NarrationService {
         const input: NarrationGenerateInput = {
           title: typeof args.title === 'string' ? args.title : 'MCP Narration',
           script: String(args.script || args.text || ''),
-          format:
-            args.format === 'reels' || args.format === 'podcast' ? args.format : 'longform',
+          format: args.format === 'reels' || args.format === 'podcast' ? args.format : 'longform',
           engine: args.engine === 'local-gpu' ? 'local-gpu' : 'aiawaaz',
           voiceId: typeof args.voiceId === 'string' ? args.voiceId : 'nikhil',
           expression: typeof args.expression === 'number' ? args.expression : 0.6,

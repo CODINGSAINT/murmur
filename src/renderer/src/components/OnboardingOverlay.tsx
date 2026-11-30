@@ -3,6 +3,7 @@ import { ArrowRight, Check, Loader2, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useMurmurStore } from '../store/useMurmurStore'
 import { AgentAvatar } from './Avatar'
+import { Mascot } from './Mascot'
 
 export function OnboardingOverlay(): React.JSX.Element | null {
   const settings = useMurmurStore((s) => s.settings)
@@ -23,13 +24,19 @@ export function OnboardingOverlay(): React.JSX.Element | null {
     rescanRuntimes().then((found) => {
       if (cancelled) return
       found.forEach((_, idx) => {
-        setTimeout(() => {
-          if (!cancelled) setRevealedCount(idx + 1)
-        }, 220 * (idx + 1))
+        setTimeout(
+          () => {
+            if (!cancelled) setRevealedCount(idx + 1)
+          },
+          220 * (idx + 1)
+        )
       })
-      setTimeout(() => {
-        if (!cancelled) setStep('ready')
-      }, 220 * found.length + 350)
+      setTimeout(
+        () => {
+          if (!cancelled) setStep('ready')
+        },
+        220 * found.length + 350
+      )
     })
 
     return () => {
@@ -55,7 +62,9 @@ export function OnboardingOverlay(): React.JSX.Element | null {
         </div>
 
         <h1 className="mt-2 text-[22px] font-semibold tracking-tight text-[var(--text-primary)]">
-          Meet your crew
+          <span className="flex items-center gap-3">
+            <Mascot size={60} /> Meet murmur & your crew
+          </span>
         </h1>
         <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
           {step === 'scanning'
@@ -76,7 +85,10 @@ export function OnboardingOverlay(): React.JSX.Element | null {
                 className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-2"
               >
                 <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: rt.color }} />
+                  <span
+                    className="h-2.5 w-2.5 rounded-full"
+                    style={{ backgroundColor: rt.color }}
+                  />
                   <span className="text-[12.5px] font-medium text-[var(--text-primary)]">
                     {rt.name}
                   </span>

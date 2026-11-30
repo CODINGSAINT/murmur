@@ -23,6 +23,7 @@ import type {
   ToolCall
 } from '../../../shared/types'
 import { extractMentions } from './utils'
+import { MASCOT_HELP, parseMascotRequest } from '../../../shared/mascot'
 
 const now = Date.now()
 const min = 60_000
@@ -42,10 +43,26 @@ const INITIAL_RUNTIMES: RuntimeInfo[] = [
     promptMode: 'stdin',
     parser: 'claude-stream',
     permissionModes: [
-      { value: 'default', label: 'Default', description: 'Asks before running destructive commands' },
-      { value: 'acceptEdits', label: 'Accept Edits', description: 'Auto-approves file edits, prompts for shell' },
-      { value: 'plan', label: 'Plan Only', description: 'Read-only analysis and architectural planning' },
-      { value: 'bypassPermissions', label: 'Full Auto', description: 'Executes tools without confirmation' }
+      {
+        value: 'default',
+        label: 'Default',
+        description: 'Asks before running destructive commands'
+      },
+      {
+        value: 'acceptEdits',
+        label: 'Accept Edits',
+        description: 'Auto-approves file edits, prompts for shell'
+      },
+      {
+        value: 'plan',
+        label: 'Plan Only',
+        description: 'Read-only analysis and architectural planning'
+      },
+      {
+        value: 'bypassPermissions',
+        label: 'Full Auto',
+        description: 'Executes tools without confirmation'
+      }
     ],
     defaultPermission: 'acceptEdits',
     suggestedModels: ['claude-sonnet-4-5', 'claude-opus-4-1', 'claude-haiku-3-5'],
@@ -74,8 +91,16 @@ const INITIAL_RUNTIMES: RuntimeInfo[] = [
     parser: 'codex-json',
     permissionModes: [
       { value: 'read-only', label: 'Read Only', description: 'Inspect files without writing' },
-      { value: 'workspace-write', label: 'Workspace Write', description: 'Edit files inside workspace' },
-      { value: 'danger-full-access', label: 'Full Access', description: 'Unrestricted shell and filesystem' }
+      {
+        value: 'workspace-write',
+        label: 'Workspace Write',
+        description: 'Edit files inside workspace'
+      },
+      {
+        value: 'danger-full-access',
+        label: 'Full Access',
+        description: 'Unrestricted shell and filesystem'
+      }
     ],
     defaultPermission: 'workspace-write',
     suggestedModels: ['o3', 'gpt-5-codex', 'o4-mini'],
@@ -304,7 +329,7 @@ CREATE INDEX CONCURRENTLY
           name: 'search',
           kind: 'search',
           title: 'Inspect indexes',
-          input: 'EXPLAIN ANALYZE SELECT * FROM pg_indexes WHERE tablename = \'users\'',
+          input: "EXPLAIN ANALYZE SELECT * FROM pg_indexes WHERE tablename = 'users'",
           output: 'users_pkey (btree), users_email_key (unique btree)',
           status: 'done',
           startedAt: now - 7 * min + 850,
@@ -436,8 +461,14 @@ const INITIAL_MCP_SERVER: McpHubServerStatus = {
   port: 8787,
   endpoint: 'http://127.0.0.1:8787/mcp',
   exposedTools: [
-    { name: 'postpilot_schedule_post', description: 'Schedule a post across connected social accounts' },
-    { name: 'production_submit_script', description: 'Submit a structured video script to Production Desk' },
+    {
+      name: 'postpilot_schedule_post',
+      description: 'Schedule a post across connected social accounts'
+    },
+    {
+      name: 'production_submit_script',
+      description: 'Submit a structured video script to Production Desk'
+    },
     { name: 'narration_generate', description: 'Generate voiceover audio via Narration Studio' },
     { name: 'brain_search_notes', description: 'Search markdown notes in the Shared Brain vault' }
   ]
@@ -506,10 +537,16 @@ const INITIAL_POSTPILOT: PostPilotState = {
       id: 'pp-1',
       profileId: 'prof-main',
       title: 'Zero-Downtime Migrations Explained in 60s',
-      caption: 'Expand & Contract vs Shadow Table Swap — how we ship schema changes without locking writes.',
+      caption:
+        'Expand & Contract vs Shadow Table Swap — how we ship schema changes without locking writes.',
       publishAt: now + 3_600_000 * 4,
       targets: [
-        { accountId: 'acc-yt', platform: 'youtube', status: 'scheduled', options: { visibility: 'public', isShort: true } },
+        {
+          accountId: 'acc-yt',
+          platform: 'youtube',
+          status: 'scheduled',
+          options: { visibility: 'public', isShort: true }
+        },
         { accountId: 'acc-li', platform: 'linkedin', status: 'scheduled' }
       ],
       createdAt: now - 30 * min,
@@ -544,7 +581,11 @@ const INITIAL_PRODUCTION: ProductionState = {
       steps: { script: 'done', voice: 'done', visuals: 'done', render: 'done', schedule: 'done' },
       outputMp4Path: 'D:\\CodingSaint\\renders\\bgp-outage.mp4',
       outputSrtPath: 'D:\\CodingSaint\\renders\\bgp-outage.srt',
-      logs: ['[script] Parsed 6 scenes', '[voice] Generated 54.2s narration', '[render] Muxed 1080x1920 @ 30fps'],
+      logs: [
+        '[script] Parsed 6 scenes',
+        '[voice] Generated 54.2s narration',
+        '[render] Muxed 1080x1920 @ 30fps'
+      ],
       createdAt: now - 120 * min,
       updatedAt: now - 60 * min
     }
@@ -555,9 +596,27 @@ const INITIAL_PRODUCTION: ProductionState = {
 
 const INITIAL_NARRATION: NarrationState = {
   voices: [
-    { id: 'aiawaaz-arjun', name: 'Arjun (Narrative)', engine: 'aiawaaz', language: 'en-IN', description: 'Crisp studio documentary tone' },
-    { id: 'aiawaaz-meera', name: 'Meera (Warm)', engine: 'aiawaaz', language: 'hi-IN', description: 'Expressive bilingual storyteller' },
-    { id: 'local-kokoro', name: 'Kokoro Local GPU', engine: 'local-gpu', language: 'en-US', description: 'Zero-latency local TTS' }
+    {
+      id: 'aiawaaz-arjun',
+      name: 'Arjun (Narrative)',
+      engine: 'aiawaaz',
+      language: 'en-IN',
+      description: 'Crisp studio documentary tone'
+    },
+    {
+      id: 'aiawaaz-meera',
+      name: 'Meera (Warm)',
+      engine: 'aiawaaz',
+      language: 'hi-IN',
+      description: 'Expressive bilingual storyteller'
+    },
+    {
+      id: 'local-kokoro',
+      name: 'Kokoro Local GPU',
+      engine: 'local-gpu',
+      language: 'en-US',
+      description: 'Zero-latency local TTS'
+    }
   ],
   jobs: [
     {
@@ -615,12 +674,13 @@ const MOCK_BRAIN_NOTES: Record<string, { meta: BrainNoteSummary; content: string
       updatedAt: now - 5 * min,
       sizeBytes: 1180
     },
-    content: `# Daily Studio Log — 2026-11-29\n\n- Shipped Murmur v2 Pure Neutral Dark & Light Glass UI.\n- Built native PostPilot, Production Desk, Narration Studio, and MCP Hub modules.`
+    content: `# Daily Studio Log — 2026-11-29\n\n- Shipped murmur v2 Pure Neutral Dark & Light Glass UI.\n- Built native PostPilot, Production Desk, Narration Studio, and MCP Hub modules.`
   }
 }
 
 let idCounter = 1000
-const nextId = (prefix: string): string => `${prefix}-${++idCounter}-${Math.random().toString(36).slice(2, 6)}`
+const nextId = (prefix: string): string =>
+  `${prefix}-${++idCounter}-${Math.random().toString(36).slice(2, 6)}`
 
 export function createMockApi(): MurmurApi {
   let runtimes: RuntimeInfo[] = structuredClone(INITIAL_RUNTIMES)
@@ -660,13 +720,22 @@ export function createMockApi(): MurmurApi {
     emit({ type: 'agent.presence', agentId, presence: state, conversationId })
   }
 
-  const pushLog = (messageId: string, line: string, stream: 'stdout' | 'stderr' | 'system'): void => {
+  const pushLog = (
+    messageId: string,
+    line: string,
+    stream: 'stdout' | 'stderr' | 'system'
+  ): void => {
     if (!logsByMessage[messageId]) logsByMessage[messageId] = []
     logsByMessage[messageId].push(`[${stream}] ${line}`)
     emit({ type: 'run.log', messageId, line, stream })
   }
 
-  const simulateAgentRun = (conv: Conversation, msg: Message, userPrompt: string, delayOffsetMs = 0): void => {
+  const simulateAgentRun = (
+    conv: Conversation,
+    msg: Message,
+    userPrompt: string,
+    delayOffsetMs = 0
+  ): void => {
     const agent = agents.find((a) => a.id === msg.agentId)
     if (!agent) return
     const runtime = runtimes.find((r) => r.id === agent.runtimeId)
@@ -740,7 +809,12 @@ export function createMockApi(): MurmurApi {
 
   return {
     async getAppInfo() {
-      return { version: '2.0.0-preview', platform: 'win32', userDataDir: 'C:\\Users\\dev\\AppData\\Roaming\\Murmur', homeDir: 'C:\\Users\\dev' }
+      return {
+        version: '2.0.0-preview',
+        platform: 'win32',
+        userDataDir: 'C:\\Users\\dev\\AppData\\Roaming\\murmur',
+        homeDir: 'C:\\Users\\dev'
+      }
     },
     async openExternal(url) {
       window.open(url, '_blank', 'noopener')
@@ -762,7 +836,10 @@ export function createMockApi(): MurmurApi {
       return structuredClone(runtimes)
     },
     async saveCustomRuntime(def: RuntimeDefinition) {
-      const info: RuntimeInfo = { ...def, status: { id: def.id, detected: true, executablePath: def.executables[0] } }
+      const info: RuntimeInfo = {
+        ...def,
+        status: { id: def.id, detected: true, executablePath: def.executables[0] }
+      }
       const idx = runtimes.findIndex((r) => r.id === def.id)
       if (idx === -1) runtimes.push(info)
       else runtimes[idx] = info
@@ -779,7 +856,12 @@ export function createMockApi(): MurmurApi {
       return structuredClone(agents)
     },
     async createAgent(draft: AgentDraft) {
-      const created: Agent = { ...draft, id: nextId('agent'), createdAt: Date.now(), updatedAt: Date.now() }
+      const created: Agent = {
+        ...draft,
+        id: nextId('agent'),
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      }
       agents = [...agents, created]
       presence[created.id] = 'idle'
       emit({ type: 'agents.changed', agents: structuredClone(agents) })
@@ -866,7 +948,9 @@ export function createMockApi(): MurmurApi {
         } else if (conv.strategy === 'council' || conv.strategy === 'relay') {
           targets = conv.agentIds.slice(0, 2)
         } else {
-          const mentioned = extractMentions(input.text, agents).filter((id) => conv.agentIds.includes(id))
+          const mentioned = extractMentions(input.text, agents).filter((id) =>
+            conv.agentIds.includes(id)
+          )
           targets = mentioned.length ? mentioned : conv.agentIds.slice(0, 1)
         }
       }
@@ -892,7 +976,10 @@ export function createMockApi(): MurmurApi {
         simulateAgentRun(conv, m, input.text, delay)
       })
 
-      return { userMessage: structuredClone(userMessage), agentMessages: structuredClone(agentMessages) }
+      return {
+        userMessage: structuredClone(userMessage),
+        agentMessages: structuredClone(agentMessages)
+      }
     },
 
     async handoff(input: HandoffInput) {
@@ -959,6 +1046,35 @@ export function createMockApi(): MurmurApi {
     async getSettings() {
       return structuredClone(settings)
     },
+    async narConnectLocalStudio() {
+      throw new Error('Open the desktop app to connect a local Voice Studio.')
+    },
+    async transcribeVoice() {
+      throw new Error('Open the desktop app to use local microphone dictation.')
+    },
+    async speakReply() {
+      throw new Error(
+        'Open the desktop app and connect your local Voice Studio to hear trained-voice replies.'
+      )
+    },
+    async customizeMascot(request: string) {
+      const command = parseMascotRequest(request)
+      if (!command) return { handled: false }
+      if (command.kind === 'help') return { handled: true, message: MASCOT_HELP }
+      if (command.kind === 'gif')
+        return {
+          handled: true,
+          message:
+            'Open the desktop app to choose a local GIF. Your current companion is unchanged.'
+        }
+      settings = { ...settings, mascot: command.mascot }
+      emit({ type: 'settings.changed', settings: structuredClone(settings) })
+      return {
+        handled: true,
+        settings: structuredClone(settings),
+        message: `${command.mascot[0].toUpperCase()}${command.mascot.slice(1)} is your companion now.`
+      }
+    },
     async updateSettings(patch: Partial<Settings>) {
       settings = { ...settings, ...patch }
       return structuredClone(settings)
@@ -979,18 +1095,30 @@ export function createMockApi(): MurmurApi {
       const idx = mcpConnections.findIndex((c) => c.id === saved.id)
       if (idx === -1) mcpConnections = [...mcpConnections, saved]
       else mcpConnections[idx] = saved
-      emit({ type: 'mcp.changed', server: structuredClone(mcpServer), connections: structuredClone(mcpConnections) })
+      emit({
+        type: 'mcp.changed',
+        server: structuredClone(mcpServer),
+        connections: structuredClone(mcpConnections)
+      })
       return structuredClone(saved)
     },
     async mcpDeleteConnection(id) {
       mcpConnections = mcpConnections.filter((c) => c.id !== id)
-      emit({ type: 'mcp.changed', server: structuredClone(mcpServer), connections: structuredClone(mcpConnections) })
+      emit({
+        type: 'mcp.changed',
+        server: structuredClone(mcpServer),
+        connections: structuredClone(mcpConnections)
+      })
     },
     async mcpTestConnection(id) {
       mcpConnections = mcpConnections.map((c) =>
         c.id === id ? { ...c, status: 'connected', lastError: undefined, updatedAt: Date.now() } : c
       )
-      emit({ type: 'mcp.changed', server: structuredClone(mcpServer), connections: structuredClone(mcpConnections) })
+      emit({
+        type: 'mcp.changed',
+        server: structuredClone(mcpServer),
+        connections: structuredClone(mcpConnections)
+      })
       return structuredClone(mcpConnections.find((c) => c.id === id)!)
     },
     async mcpCallTool(_serverId, toolName, args) {
@@ -1003,7 +1131,11 @@ export function createMockApi(): MurmurApi {
         port: port ?? mcpServer.port,
         endpoint: `http://127.0.0.1:${port ?? mcpServer.port}/mcp`
       }
-      emit({ type: 'mcp.changed', server: structuredClone(mcpServer), connections: structuredClone(mcpConnections) })
+      emit({
+        type: 'mcp.changed',
+        server: structuredClone(mcpServer),
+        connections: structuredClone(mcpConnections)
+      })
       return structuredClone(mcpServer)
     },
 
@@ -1013,7 +1145,12 @@ export function createMockApi(): MurmurApi {
     },
     async ppSaveProfile(profile) {
       const id = profile.id || nextId('prof')
-      const next = { id, name: profile.name, color: profile.color || '#818cf8', createdAt: profile.createdAt || Date.now() }
+      const next = {
+        id,
+        name: profile.name,
+        color: profile.color || '#818cf8',
+        createdAt: profile.createdAt || Date.now()
+      }
       const idx = postPilot.profiles.findIndex((p) => p.id === id)
       if (idx === -1) postPilot.profiles.push(next)
       else postPilot.profiles[idx] = next
@@ -1066,7 +1203,9 @@ export function createMockApi(): MurmurApi {
       return structuredClone(post)
     },
     async ppUpdatePost(id, patch) {
-      postPilot.posts = postPilot.posts.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p))
+      postPilot.posts = postPilot.posts.map((p) =>
+        p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p
+      )
       emit({ type: 'postpilot.changed', state: structuredClone(postPilot) })
       return structuredClone(postPilot)
     },
@@ -1076,7 +1215,12 @@ export function createMockApi(): MurmurApi {
       } else {
         postPilot.posts = postPilot.posts.map((p) => {
           if (p.id !== id) return p
-          const status = action === 'cancel' ? 'cancelled' : action === 'post-now' || action === 'mark-published' ? 'published' : 'scheduled'
+          const status =
+            action === 'cancel'
+              ? 'cancelled'
+              : action === 'post-now' || action === 'mark-published'
+                ? 'published'
+                : 'scheduled'
           return { ...p, targets: p.targets.map((t) => ({ ...t, status })), updatedAt: Date.now() }
         })
       }
@@ -1113,7 +1257,13 @@ export function createMockApi(): MurmurApi {
         title: script.title,
         preset: script.preset,
         status: script.hold ? 'held' : 'queued',
-        steps: { script: 'done', voice: 'pending', visuals: 'pending', render: 'pending', schedule: 'pending' },
+        steps: {
+          script: 'done',
+          voice: 'pending',
+          visuals: 'pending',
+          render: 'pending',
+          schedule: 'pending'
+        },
         logs: ['[script] Submitted to queue'],
         createdAt: Date.now(),
         updatedAt: Date.now()
@@ -1131,7 +1281,13 @@ export function createMockApi(): MurmurApi {
             ? {
                 ...j,
                 status: 'completed',
-                steps: { script: 'done', voice: 'done', visuals: 'done', render: 'done', schedule: 'done' },
+                steps: {
+                  script: 'done',
+                  voice: 'done',
+                  visuals: 'done',
+                  render: 'done',
+                  schedule: 'done'
+                },
                 updatedAt: Date.now()
               }
             : j

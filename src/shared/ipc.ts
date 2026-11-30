@@ -1,5 +1,5 @@
 /**
- * Murmur — IPC contract. The preload script exposes `window.murmur` implementing MurmurApi.
+ * murmur — IPC contract. The preload script exposes `window.murmur` implementing MurmurApi.
  * Main process registers `ipcMain.handle(channel, ...)` for each method using the channel
  * name `murmur:<method>` (e.g. `murmur:listAgents`). Events are pushed on channel `murmur:event`.
  */
@@ -14,6 +14,7 @@ import type {
   McpConnectionDraft,
   McpHubServerStatus,
   Message,
+  MascotReply,
   MurmurEvent,
   NarrationGenerateInput,
   NarrationJob,
@@ -96,6 +97,9 @@ export interface MurmurApi {
 
   // settings
   getSettings(): Promise<Settings>
+  customizeMascot(request: string): Promise<MascotReply>
+  transcribeVoice(wav: Uint8Array): Promise<{ text: string; language: string }>
+  speakReply(messageId: string): Promise<{ audio: string; voiceName: string }>
   updateSettings(patch: Partial<Settings>): Promise<Settings>
 
   // unified MCP hub
@@ -110,11 +114,23 @@ export interface MurmurApi {
   ppGetState(): Promise<PostPilotState>
   ppSaveProfile(profile: Partial<PostPilotProfile> & { name: string }): Promise<PostPilotState>
   ppDeleteProfile(id: string): Promise<PostPilotState>
-  ppSaveAccount(account: Partial<PostPilotAccount> & { profileId: string; platform: PostPilotAccount['platform']; handle: string }): Promise<PostPilotState>
+  ppSaveAccount(
+    account: Partial<PostPilotAccount> & {
+      profileId: string
+      platform: PostPilotAccount['platform']
+      handle: string
+    }
+  ): Promise<PostPilotState>
   ppDeleteAccount(id: string): Promise<PostPilotState>
   ppSchedulePost(input: PostPilotScheduleInput): Promise<PostPilotPost>
-  ppUpdatePost(id: string, patch: Partial<Pick<PostPilotPost, 'title' | 'caption' | 'publishAt'>>): Promise<PostPilotState>
-  ppPostAction(id: string, action: 'post-now' | 'cancel' | 'retry' | 'mark-published' | 'delete'): Promise<PostPilotState>
+  ppUpdatePost(
+    id: string,
+    patch: Partial<Pick<PostPilotPost, 'title' | 'caption' | 'publishAt'>>
+  ): Promise<PostPilotState>
+  ppPostAction(
+    id: string,
+    action: 'post-now' | 'cancel' | 'retry' | 'mark-published' | 'delete'
+  ): Promise<PostPilotState>
   ppUpdateSettings(patch: Partial<PostPilotSettings>): Promise<PostPilotState>
 
   // built-in Production Desk
@@ -122,15 +138,22 @@ export interface MurmurApi {
   prodSaveChannel(channel: ProductionChannel): Promise<ProductionState>
   prodDeleteChannel(id: string): Promise<ProductionState>
   prodSubmitScript(script: ProductionScript): Promise<ProductionJob>
-  prodJobAction(id: string, action: 'run' | 'resume' | 'schedule' | 'delete'): Promise<ProductionState>
+  prodJobAction(
+    id: string,
+    action: 'run' | 'resume' | 'schedule' | 'delete'
+  ): Promise<ProductionState>
   prodScanFolders(): Promise<ProductionState>
 
   // built-in Narration Studio
   narGetState(): Promise<NarrationState>
   narRefreshVoices(): Promise<NarrationState>
+  narConnectLocalStudio(directory: string): Promise<NarrationState>
   narGenerate(input: NarrationGenerateInput): Promise<NarrationJob>
   narDeleteJob(id: string): Promise<NarrationState>
-  narSavePronunciations(items: NarrationPronunciation[], expandRupees?: boolean): Promise<NarrationState>
+  narSavePronunciations(
+    items: NarrationPronunciation[],
+    expandRupees?: boolean
+  ): Promise<NarrationState>
   narSetOutputDir(dir: string): Promise<NarrationState>
 
   // shared brain vault
@@ -139,7 +162,10 @@ export interface MurmurApi {
 
   // git worktree isolation (Council parallel edits)
   worktreeDiff(worktreePath: string): Promise<{ files: string[]; diff: string }>
-  worktreeMerge(conversationId: string, messageId: string): Promise<{ ok: boolean; message: string }>
+  worktreeMerge(
+    conversationId: string,
+    messageId: string
+  ): Promise<{ ok: boolean; message: string }>
   worktreeDiscard(conversationId: string, messageId: string): Promise<void>
 
   // events
@@ -174,6 +200,9 @@ export const API_METHODS = [
   'retry',
   'getRunLog',
   'getSettings',
+  'customizeMascot',
+  'transcribeVoice',
+  'speakReply',
   'updateSettings',
   'mcpGetState',
   'mcpSaveConnection',
@@ -198,6 +227,7 @@ export const API_METHODS = [
   'prodScanFolders',
   'narGetState',
   'narRefreshVoices',
+  'narConnectLocalStudio',
   'narGenerate',
   'narDeleteJob',
   'narSavePronunciations',

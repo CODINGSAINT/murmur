@@ -301,7 +301,7 @@ export function SettingsDialog(): React.JSX.Element | null {
                     Run Timeout (minutes)
                   </label>
                   <p className="mb-1.5 text-[11.5px] text-[var(--text-muted)]">
-                    Maximum duration before Murmur terminates a stalled agent process tree.
+                    Maximum duration before murmur terminates a stalled agent process tree.
                   </p>
                   <input
                     type="number"
@@ -413,7 +413,7 @@ export function SettingsDialog(): React.JSX.Element | null {
                       style={{ background: 'linear-gradient(135deg, #D97757, #7C8CF8)' }}
                     />
                     <span className="text-[15px] font-semibold text-[var(--text-primary)]">
-                      Murmur
+                      murmur
                     </span>
                     <span className="font-mono text-[12px] text-[var(--text-muted)]">
                       v{appInfo?.version ?? '1.0.0'}

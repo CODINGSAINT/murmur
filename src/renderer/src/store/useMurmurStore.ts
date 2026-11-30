@@ -140,12 +140,18 @@ export interface MurmurStore {
   saveMcpConnection: (draft: McpConnectionDraft) => Promise<McpConnection>
   deleteMcpConnection: (id: string) => Promise<void>
   testMcpConnection: (id: string) => Promise<McpConnection>
-  callMcpTool: (serverId: string, toolName: string, args: Record<string, unknown>) => Promise<unknown>
+  callMcpTool: (
+    serverId: string,
+    toolName: string,
+    args: Record<string, unknown>
+  ) => Promise<unknown>
   toggleMcpServer: (enabled: boolean, port?: number) => Promise<McpHubServerStatus>
 
   // PostPilot actions
   refreshPostPilot: () => Promise<void>
-  savePostPilotProfile: (profile: Partial<PostPilotProfile> & { name: string }) => Promise<PostPilotState>
+  savePostPilotProfile: (
+    profile: Partial<PostPilotProfile> & { name: string }
+  ) => Promise<PostPilotState>
   deletePostPilotProfile: (id: string) => Promise<PostPilotState>
   savePostPilotAccount: (
     account: Partial<PostPilotAccount> & {
@@ -171,7 +177,10 @@ export interface MurmurStore {
   saveProductionChannel: (channel: ProductionChannel) => Promise<ProductionState>
   deleteProductionChannel: (id: string) => Promise<ProductionState>
   submitProductionScript: (script: ProductionScript) => Promise<ProductionJob>
-  productionJobAction: (id: string, action: 'run' | 'resume' | 'schedule' | 'delete') => Promise<ProductionState>
+  productionJobAction: (
+    id: string,
+    action: 'run' | 'resume' | 'schedule' | 'delete'
+  ) => Promise<ProductionState>
   scanProductionFolders: () => Promise<ProductionState>
 
   // Narration Studio actions
@@ -179,7 +188,10 @@ export interface MurmurStore {
   refreshNarrationVoices: () => Promise<NarrationState>
   generateNarration: (input: NarrationGenerateInput) => Promise<NarrationJob>
   deleteNarrationJob: (id: string) => Promise<NarrationState>
-  saveNarrationPronunciations: (items: NarrationPronunciation[], expandRupees?: boolean) => Promise<NarrationState>
+  saveNarrationPronunciations: (
+    items: NarrationPronunciation[],
+    expandRupees?: boolean
+  ) => Promise<NarrationState>
   setNarrationOutputDir: (dir: string) => Promise<NarrationState>
 }
 
@@ -329,6 +341,11 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
         set((state) => ({
           presence: { ...state.presence, [event.agentId]: event.presence }
         }))
+        break
+      }
+
+      case 'settings.changed': {
+        set({ settings: event.settings })
         break
       }
 
@@ -611,7 +628,9 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
       }
       const created = await api.createAgent(draft)
       set((state) => ({
-        agents: state.agents.some((a) => a.id === created.id) ? state.agents : [...state.agents, created]
+        agents: state.agents.some((a) => a.id === created.id)
+          ? state.agents
+          : [...state.agents, created]
       }))
       return created
     },
@@ -626,7 +645,9 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
       const updated = await api.updateSettings(patch)
       set({ settings: updated })
       if ('memoryDir' in patch) {
-        get().refreshBrain().catch(() => {})
+        get()
+          .refreshBrain()
+          .catch(() => {})
       }
     },
 

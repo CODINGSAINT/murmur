@@ -1,21 +1,21 @@
-# Murmur — Architecture & Build Brief
+# murmur — Architecture & Build Brief
 
-> **MURMUR** — **M**ulti-agent **U**nified **R**elay, **M**emory & **U**niversal **R**untime.
+> **murmur** — **M**ulti-agent **U**nified **R**elay, **M**emory & **U**niversal **R**untime.
 > Your local AI crew + unified Content Studio + Shared Brain + MCP Hub in one pure-black glass desktop app.
 > Talk to Claude Code, Codex, Antigravity, Gemini CLI and OpenCode like contacts in a messenger. Group them,
-> hand work between them, watch them think — **zero API keys**, because Murmur drives the CLIs you're already logged into.
+> hand work between them, watch them think — **zero API keys**, because murmur drives the CLIs you're already logged into.
 
 ## Unified Architecture Pillars (v1 → v2)
 
 1. **Pure Neutral Black + Glass UI**: `#050506` obsidian canvas, translucent glass panels, subtle monochrome murmuration backdrop (no blue/cosmos tint).
 2. **Shared Brain Vault (`src/main/brain/`)**: Connects to a local Obsidian/Markdown vault (`AGENTS.md`, `coordination/POLICY.md`, `Brain/Agent Journals.md`, `tools/brain_journal.py`), injects shared rules & context into every agent turn, and provides an in-app Brain browser.
 3. **Unified MCP Hub (Server + Client Abstraction)**:
-   - **Murmur MCP Server**: One local MCP endpoint exposing tools for all built-in Studio modules (PostPilot, Production Desk, Narration Studio, Shared Brain, Agent Relay) so every CLI agent connects once.
-   - **Murmur MCP Client Connections**: External MCP integrations (AI Awaaz, Canva, etc.) are authenticated once in Murmur and abstracted/shared across all native Studio modules and agents.
-4. **Built-In Content Studio Modules** (absorbing standalone tools natively inside Murmur):
+   - **murmur MCP Server**: One local MCP endpoint exposing tools for all built-in Studio modules (PostPilot, Production Desk, Narration Studio, Shared Brain, Agent Relay) so every CLI agent connects once.
+   - **murmur MCP Client Connections**: External MCP integrations (AI Awaaz, Canva, etc.) are authenticated once in murmur and abstracted/shared across all native Studio modules and agents.
+4. **Built-In Content Studio Modules** (absorbing standalone tools natively inside murmur):
    - **PostPilot** (native Node engine + calendar/queue/OAuth/published-memory UI)
-   - **Production Desk** (script folder watcher, FFmpeg/Playwright renderer, MP4 player, wired to Murmur MCP Hub & PostPilot)
-   - **Narration Studio** (native Murmur UI + managed local Python/CUDA worker for Chatterbox/Whisper)
+   - **Production Desk** (script folder watcher, FFmpeg/Playwright renderer, MP4 player, wired to murmur MCP Hub & PostPilot)
+   - **Narration Studio** (native murmur UI + managed local Python/CUDA worker for Chatterbox/Whisper)
 
 Stack: **Electron + electron-vite + React 19 + TypeScript**, packaged with **electron-builder**
 (Windows NSIS `.exe`, macOS `.dmg`, Linux `.AppImage`/`.deb`), auto-update via `electron-updater`.
@@ -84,7 +84,7 @@ Title = the most human field (command, file path basename+dir, pattern, url).
 - **Sessions**: store per (conversationId, agentId) `{ sessionId, lastSeenMessageId }`. If a native session exists and the runtime
   has `resumeArgs`, send only messages the agent hasn't seen (others' replies + new user text). Otherwise replay the last
   `settings.contextMessages` messages as a transcript. If a resume fails (non-zero quickly / "session not found"), retry once fresh.
-- **Prompt assembly** (`prompt.ts`): persona header (name, instructions), "You are in Murmur, a group chat with the user and agents: @a (Claude Code), @b (Codex)…",
+- **Prompt assembly** (`prompt.ts`): persona header (name, instructions), "You are in murmur, a group chat with the user and agents: @a (Claude Code), @b (Codex)…",
   optional shared-memory note (`settings.memoryDir`, also passed as `--add-dir`), transcript (each line `[@handle]: text`, tool summaries collapsed),
   then the new request. Keep under ~60k chars (trim oldest).
 - **Handoff**: creates a system message "Handed off from @a to @b" + a new agent message for `toAgentId` whose prompt contains the source message's text,
@@ -99,7 +99,7 @@ Title = the most human field (command, file path basename+dir, pattern, url).
 
 ### Desktop shell
 Frameless window (`titleBarStyle: 'hidden'`, `titleBarOverlay` on Windows/Linux with dark colors; traffic lights on mac), min 960×640,
-background `#07080c`, `show: false` until ready-to-show. Single-instance lock. Tray icon with "Open Murmur / Quit".
+background `#07080c`, `show: false` until ready-to-show. Single-instance lock. Tray icon with "Open murmur / Quit".
 OS notification when an agent finishes while the window is unfocused. Deep-link scheme `murmur://` (optional).
 `app.setAppUserModelId('dev.murmur.app')`. Content-Security-Policy keeps working.
 

@@ -146,17 +146,17 @@ export function McpHubPane(): React.JSX.Element {
       claude: {
         label: 'Claude Code',
         cmd: `claude mcp add --transport http murmur ${endpoint}`,
-        hint: 'Adds Murmur as a local HTTP MCP server in Claude Code.'
+        hint: 'Adds murmur as a local HTTP MCP server in Claude Code.'
       },
       codex: {
         label: 'Codex',
         cmd: `codex mcp add murmur --url ${endpoint}`,
-        hint: 'Registers Murmur in Codex CLI MCP config.'
+        hint: 'Registers murmur in Codex CLI MCP config.'
       },
       antigravity: {
         label: 'Antigravity',
         cmd: `agy mcp add murmur --transport http --url ${endpoint}`,
-        hint: 'Connects Antigravity to Murmur tools (PostPilot, Production Desk, Narration, Brain).'
+        hint: 'Connects Antigravity to murmur tools (PostPilot, Production Desk, Narration, Brain).'
       }
     }),
     [endpoint]
@@ -343,7 +343,7 @@ export function McpHubPane(): React.JSX.Element {
           </div>
         )}
 
-        {/* Top Hero Glass Card: Murmur Unified MCP Server */}
+        {/* Top Hero Glass Card: murmur Unified MCP Server */}
         <section
           className="glass-elevated rounded-2xl p-5 space-y-4"
           style={{
@@ -356,7 +356,7 @@ export function McpHubPane(): React.JSX.Element {
               <div className="flex items-center gap-2.5 flex-wrap">
                 <Server className="h-4 w-4 shrink-0" style={{ color: 'var(--text-primary)' }} />
                 <h2 className="text-[15px] font-semibold tracking-tight" style={{ color: 'var(--text-primary)' }}>
-                  Murmur Unified MCP Server
+                  murmur Unified MCP Server
                 </h2>
                 <StatusPill
                   tone={server?.running ? 'success' : 'neutral'}
@@ -487,7 +487,7 @@ export function McpHubPane(): React.JSX.Element {
               ))}
               {!loading && (server?.exposedTools.length ?? 0) === 0 && (
                 <span className="text-[12px]" style={{ color: 'var(--text-muted)' }}>
-                  Start the server to publish Murmur tools.
+                  Start the server to publish murmur tools.
                 </span>
               )}
             </div>

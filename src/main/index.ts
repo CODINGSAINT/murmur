@@ -107,10 +107,10 @@ function createTray(): void {
     const img = nativeImage.createFromPath(icon)
     const trayIcon = img.isEmpty() ? img : img.resize({ width: 18, height: 18 })
     tray = new Tray(trayIcon)
-    tray.setToolTip('Murmur — Local AI Crew')
+    tray.setToolTip('murmur — Local AI Crew')
     const menu = Menu.buildFromTemplate([
       {
-        label: 'Open Murmur',
+        label: 'Open murmur',
         click: () => focusMainWindow()
       },
       { type: 'separator' },
@@ -169,6 +169,7 @@ app.whenReady().then(async () => {
   })
 
   const narration = new NarrationService({
+    localStudioDir: store.getSettings().voiceStudioDir,
     baseDir: path.join(studioDir, 'narration'),
     mcpHub,
     emit: broadcastEvent
@@ -182,7 +183,7 @@ app.whenReady().then(async () => {
     emit: broadcastEvent
   })
 
-  // Register unified MCP tools exposed by Murmur's embedded MCP server
+  // Register unified MCP tools exposed by murmur's embedded MCP server
   postPilot.registerMcpTools(mcpHub)
   productionDesk.registerMcpTools(mcpHub)
   narration.registerMcpTools(mcpHub)
@@ -195,11 +196,12 @@ app.whenReady().then(async () => {
   mcpHub.registerTool(
     'brain_read_note',
     'Read a markdown note from the Shared Brain Vault by relative path.',
-    (args) => readBrainNote(store?.getSettings().memoryDir, String(args.relativePath || args.path || ''))
+    (args) =>
+      readBrainNote(store?.getSettings().memoryDir, String(args.relativePath || args.path || ''))
   )
   mcpHub.registerTool(
     'murmur_list_agents',
-    'List all configured AI crew agents in Murmur.',
+    'List all configured AI crew agents in murmur.',
     () => store?.listAgents() ?? []
   )
 

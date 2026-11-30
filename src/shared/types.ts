@@ -1,12 +1,12 @@
 /**
- * Murmur — shared domain model.
+ * murmur — shared domain model.
  * This file is the single contract between the main process (engine) and the renderer (UI).
  * Keep it dependency-free so both sides can import it.
  */
 
 // ───────────────────────────── Runtimes (CLI adapters) ─────────────────────────────
 
-/** How Murmur turns a CLI's stdout into chat events. */
+/** How murmur turns a CLI's stdout into chat events. */
 export type ParserKind = 'claude-stream' | 'codex-json' | 'agy-stream' | 'opencode-json' | 'text'
 
 /** How the assembled prompt is delivered to the CLI. */
@@ -154,7 +154,11 @@ export interface Message {
   thinking?: string
   tools: ToolCall[]
   status: MessageStatus
-  error?: { kind: 'auth' | 'rate-limit' | 'not-found' | 'crash' | 'timeout' | 'other'; message: string; hint?: string }
+  error?: {
+    kind: 'auth' | 'rate-limit' | 'not-found' | 'crash' | 'timeout' | 'other'
+    message: string
+    hint?: string
+  }
   createdAt: number
   startedAt?: number
   finishedAt?: number
@@ -181,6 +185,14 @@ export interface Message {
 
 export type ThemeMode = 'dark' | 'light' | 'system'
 
+export type MascotKind = 'muri' | 'pip' | 'fold' | 'custom'
+
+export interface MascotReply {
+  handled: boolean
+  message?: string
+  settings?: Settings
+}
+
 export interface Settings {
   defaultWorkspace: string
   /** Optional shared-memory folder (markdown notes) every agent can read via --add-dir. */
@@ -193,6 +205,17 @@ export interface Settings {
   flockIntensity: number
   sendOnEnter: boolean
   onboarded: boolean
+  /** The app companion. Older settings default to Muri without changing crew identities. */
+  mascot?: MascotKind
+  /** Validated local GIF, embedded so moving the original file does not break it. */
+  mascotGif?: string
+  chatVoiceId?: string
+  chatVoiceSource?: 'system' | 'studio'
+  chatSystemVoice?: string
+  chatVoiceEngine?: NarrationEngine
+  voiceStudioDir?: string
+  chatVoiceLanguage?: 'en' | 'hi'
+  chatReadReplies?: boolean
 }
 
 // ───────────────────────────── Unified MCP Hub ─────────────────────────────
@@ -225,7 +248,10 @@ export interface McpConnection {
   updatedAt: number
 }
 
-export type McpConnectionDraft = Omit<McpConnection, 'id' | 'status' | 'tools' | 'updatedAt' | 'lastError'> & {
+export type McpConnectionDraft = Omit<
+  McpConnection,
+  'id' | 'status' | 'tools' | 'updatedAt' | 'lastError'
+> & {
   id?: string
 }
 
@@ -428,6 +454,9 @@ export interface NarrationJob {
 }
 
 export interface NarrationGenerateInput {
+  speechLanguage?: 'en' | 'hi'
+  /** Chat dictation keeps technical identifiers intact rather than applying narration dictionaries. */
+  preserveTechnicalTerms?: boolean
   title: string
   script: string
   format: NarrationFormat
@@ -473,10 +502,17 @@ export interface BrainSummary {
 // ───────────────────────────── Live events (main → renderer) ─────────────────────────────
 
 export type MurmurEvent =
+  | { type: 'settings.changed'; settings: Settings }
   | { type: 'conversation.upserted'; conversation: Conversation }
   | { type: 'conversation.deleted'; conversationId: string }
   | { type: 'message.upserted'; message: Message } // full snapshot (create / status change)
-  | { type: 'message.delta'; conversationId: string; messageId: string; text?: string; thinking?: string }
+  | {
+      type: 'message.delta'
+      conversationId: string
+      messageId: string
+      text?: string
+      thinking?: string
+    }
   | { type: 'message.tool'; conversationId: string; messageId: string; tool: ToolCall } // upsert by tool.id
   | { type: 'agent.presence'; agentId: string; presence: AgentPresence; conversationId?: string }
   | { type: 'agents.changed'; agents: Agent[] }

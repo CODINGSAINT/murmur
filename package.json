@@ -1,7 +1,7 @@
 {
   "name": "murmur",
-  "productName": "Murmur",
-  "version": "2.1.0",
+  "productName": "murmur",
+  "version": "2.2.0",
   "description": "Your local AI crew, in one chat — talk to Claude Code, Codex, Antigravity, Gemini CLI and OpenCode like contacts in a messenger.",
   "main": "./out/main/index.js",
   "author": "CodingSaint",

@@ -1,5 +1,5 @@
 appId: dev.murmur.app
-productName: Murmur
+productName: murmur
 directories:
   buildResources: build
 files:

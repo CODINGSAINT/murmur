@@ -1,4 +1,4 @@
-# Contributing to Murmur
+# Contributing to murmur
 
 Thanks for helping the flock grow! 🐦
 
@@ -32,7 +32,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Short version:
 
 1. Add a `RuntimeDefinition` in `src/main/runtimes/builtin.ts` (or try it first in `<userData>/runtimes.yaml`, with no rebuild needed).
 2. If it emits structured JSON, add a parser in `src/main/parsers/` plus a captured fixture and a test.
-3. Open a PR with a screenshot of it chatting in Murmur.
+3. Open a PR with a screenshot of it chatting in murmur.
 
 ## Pull requests
 

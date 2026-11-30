@@ -151,7 +151,7 @@ export async function mergeWorktreeIntoMain(
       await runGit(worktreePath, ['add', '-A'])
       await runGit(worktreePath, [
         '-c',
-        'user.name=Murmur Agent',
+        'user.name=murmur Agent',
         '-c',
         'user.email=murmur@local',
         'commit',

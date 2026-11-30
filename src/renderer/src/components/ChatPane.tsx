@@ -1,17 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  ArrowDown,
-  Folder,
-  GitBranch,
-  MessageSquarePlus,
-  SlidersHorizontal,
-  Sparkles
-} from 'lucide-react'
+import { ArrowDown, Folder, GitBranch, MessageSquarePlus, SlidersHorizontal } from 'lucide-react'
 import type { GroupStrategy, Message } from '../../../shared/types'
 import { useMurmurStore } from '../store/useMurmurStore'
 import { AgentAvatar, StackedAvatars } from './Avatar'
 import { MessageItem } from './MessageItem'
 import { Composer } from './Composer'
+import { Mascot } from './Mascot'
 import { cn, shortPath } from '../lib/utils'
 import { getApi } from '../lib/api'
 
@@ -20,8 +14,7 @@ interface ChatPaneProps {
 }
 
 type RenderBlock =
-  | { kind: 'single'; message: Message }
-  | { kind: 'council'; id: string; messages: Message[] }
+  { kind: 'single'; message: Message } | { kind: 'council'; id: string; messages: Message[] }
 
 function groupMessagesForDisplay(messages: Message[], isCouncil: boolean): RenderBlock[] {
   if (!isCouncil) {
@@ -67,7 +60,9 @@ export function ChatPane({ resolvedTheme }: ChatPaneProps): React.JSX.Element {
   const runtimes = useMurmurStore((s) => s.runtimes)
   const presence = useMurmurStore((s) => s.presence)
   const settings = useMurmurStore((s) => s.settings)
-  const messages = useMurmurStore((s) => (activeId ? s.messagesByConv[activeId] : undefined) ?? EMPTY_MESSAGES)
+  const messages = useMurmurStore(
+    (s) => (activeId ? s.messagesByConv[activeId] : undefined) ?? EMPTY_MESSAGES
+  )
 
   const setConversationStrategy = useMurmurStore((s) => s.setConversationStrategy)
   const updateConversation = useMurmurStore((s) => s.updateConversation)
@@ -98,7 +93,11 @@ export function ChatPane({ resolvedTheme }: ChatPaneProps): React.JSX.Element {
   )
 
   const blocks = useMemo(
-    () => groupMessagesForDisplay(messages, conversation?.kind === 'group' && conversation.strategy === 'council'),
+    () =>
+      groupMessagesForDisplay(
+        messages,
+        conversation?.kind === 'group' && conversation.strategy === 'council'
+      ),
     [messages, conversation]
   )
 
@@ -150,16 +149,19 @@ export function ChatPane({ resolvedTheme }: ChatPaneProps): React.JSX.Element {
     return (
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 text-center">
         <div className="max-w-md rounded-2xl border border-[var(--border-default)] glass-card p-7">
-          <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-            <Sparkles className="h-5 w-5" />
+          <div className="mx-auto mb-3 flex justify-center">
+            <Mascot size={140} />
           </div>
           <h1 className="text-[18px] font-semibold tracking-tight text-[var(--text-primary)]">
-            Your local AI crew, in one room
+            A little help for everything on your plate.
           </h1>
           <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">
-            Chat with Claude Code, Codex, Antigravity, Gemini CLI, and OpenCode directly — no API keys required.
+            Your crew is ready. Pick someone to think, create, or get things done with.
           </p>
 
+          <p className="mt-3 text-[11px] text-[var(--text-muted)]">
+            Want a new companion? Click my face beside murmur and ask.
+          </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
             {agents.slice(0, 4).map((a) => (
               <button
@@ -326,7 +328,11 @@ export function ChatPane({ resolvedTheme }: ChatPaneProps): React.JSX.Element {
             <div className="my-14 flex flex-col items-center text-center">
               <div className="mb-3">
                 {conversation.kind === 'direct' && participants[0] ? (
-                  <AgentAvatar agent={participants[0]} presence={presence[participants[0].id]} size="lg" />
+                  <AgentAvatar
+                    agent={participants[0]}
+                    presence={presence[participants[0].id]}
+                    size="lg"
+                  />
                 ) : (
                   <StackedAvatars agents={participants} presence={presence} max={4} size="sm" />
                 )}
@@ -343,7 +349,8 @@ export function ChatPane({ resolvedTheme }: ChatPaneProps): React.JSX.Element {
                     : conversation.strategy === 'relay'
                       ? 'Agents will respond in sequence, each reading the previous agent’s output.'
                       : 'Mention any agent with @handle to bring them into the thread.'
-                  : participants[0]?.tagline || 'Powered by your local CLI session — zero API keys.'}
+                  : participants[0]?.tagline ||
+                    'Powered by your local CLI session — zero API keys.'}
               </p>
             </div>
           ) : (

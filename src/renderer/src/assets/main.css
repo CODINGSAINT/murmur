@@ -1,5 +1,14 @@
 @import "tailwindcss";
 
+@keyframes mascot-working {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-2px) rotate(2deg); }
+}
+.mascot-working { animation: mascot-working 2.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mascot-working { animation: none; }
+}
+
 :root,
 [data-theme="dark"] {
   --bg-canvas: rgba(7, 7, 9, 0.78);

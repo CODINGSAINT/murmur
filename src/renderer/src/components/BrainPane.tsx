@@ -216,7 +216,7 @@ export function BrainPane({ resolvedTheme }: BrainPaneProps): React.JSX.Element 
               {brainSummary?.configured ? 'Vault folder not accessible' : 'Connect your Shared Brain'}
             </h2>
             <p className="mt-1.5 text-[12.5px] text-[var(--text-secondary)]">
-              Point Murmur to a folder of Markdown notes (<code className="font-mono">AGENTS.md</code>,{' '}
+              Point murmur to a folder of Markdown notes (<code className="font-mono">AGENTS.md</code>,{' '}
               <code className="font-mono">POLICY.md</code>, journals, handoffs). Every CLI agent reads it automatically via{' '}
               <code className="font-mono">--add-dir</code>.
             </p>

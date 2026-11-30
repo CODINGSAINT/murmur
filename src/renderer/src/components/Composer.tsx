@@ -3,6 +3,7 @@ import { Slash, Square } from 'lucide-react'
 import type { Agent, Conversation, Message } from '../../../shared/types'
 import { useMurmurStore } from '../store/useMurmurStore'
 import { AgentAvatar } from './Avatar'
+import { ChatVoiceControls } from './ChatVoiceControls'
 import { cn } from '../lib/utils'
 
 interface ComposerProps {
@@ -18,15 +19,28 @@ interface SlashCommand {
 }
 
 const SLASH_COMMANDS: SlashCommand[] = [
+  {
+    cmd: '/mascot',
+    usage: '/mascot muri | pip | fold | gif',
+    description: 'Ask murmur to change your companion'
+  },
   { cmd: '/council', usage: '/council', description: 'Switch group to Council (parallel answers)' },
   { cmd: '/relay', usage: '/relay', description: 'Switch group to Relay (sequential handoff)' },
   { cmd: '/mention', usage: '/mention', description: 'Switch group to @Mention routing' },
-  { cmd: '/handoff', usage: '/handoff @handle [note]', description: 'Hand off last agent reply to another agent' },
+  {
+    cmd: '/handoff',
+    usage: '/handoff @handle [note]',
+    description: 'Hand off last agent reply to another agent'
+  },
   { cmd: '/new', usage: '/new', description: 'Create a new group conversation' },
   { cmd: '/clear', usage: '/clear', description: 'Clear draft input' }
 ]
 
-export function Composer({ conversation, participants, messages }: ComposerProps): React.JSX.Element {
+export function Composer({
+  conversation,
+  participants,
+  messages
+}: ComposerProps): React.JSX.Element {
   const allAgents = useMurmurStore((s) => s.agents)
   const settings = useMurmurStore((s) => s.settings)
   const sendMessage = useMurmurStore((s) => s.sendMessage)
@@ -140,7 +154,10 @@ export function Composer({ conversation, participants, messages }: ComposerProps
       }
       if (lower === '/council' || lower === '/relay' || lower === '/mention') {
         if (conversation.kind === 'group') {
-          await setConversationStrategy(conversation.id, lower.slice(1) as 'council' | 'relay' | 'mention')
+          await setConversationStrategy(
+            conversation.id,
+            lower.slice(1) as 'council' | 'relay' | 'mention'
+          )
         }
         setText('')
         return
@@ -284,7 +301,11 @@ export function Composer({ conversation, participants, messages }: ComposerProps
                     key={agent.id}
                     type="button"
                     onClick={() => toggleTargetPill(agent.id)}
-                    title={isPinned ? `Targeted @${agent.handle} (click to untarget)` : `Target @${agent.handle}`}
+                    title={
+                      isPinned
+                        ? `Targeted @${agent.handle} (click to untarget)`
+                        : `Target @${agent.handle}`
+                    }
                     className="rounded-xl px-2.5 py-1 font-mono text-[12px] font-medium transition-all"
                     style={{
                       backgroundColor: `${agent.color}${isPinned ? '34' : '1f'}`,
@@ -327,6 +348,15 @@ export function Composer({ conversation, participants, messages }: ComposerProps
 
           {/* Right controls: Stop + Send */}
           <div className="flex shrink-0 items-center gap-1.5">
+            <ChatVoiceControls
+              key={conversation.id}
+              conversationId={conversation.id}
+              messages={messages}
+              onTranscript={(transcript) => {
+                setText((draft) => `${draft.trim()}${draft.trim() ? ' ' : ''}${transcript}`)
+                textareaRef.current?.focus()
+              }}
+            />
             {isRunning && (
               <button
                 type="button"

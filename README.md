@@ -1,12 +1,14 @@
 <div align="center">
 
-<img src="build/icon.png" alt="Murmur" width="88" height="88" />
+<img src="build/icon.png" alt="murmur" width="88" height="88" />
 
-# MURMUR
+# murmur
 
 **M**ulti-agent **U**nified **R**elay, **M**emory & **U**niversal **R**untime
 
-**Your local AI crew, Shared Brain, Unified MCP Hub, and Content Studio in one native desktop app — with zero API keys.**
+**Your local AI crew and creative workspace, with a little companion beside you.**
+
+Chat or speak. Use your existing CLI agents. Choose a computer voice or a voice from your own Narration Studio library.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-white.svg?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-222226?style=flat-square)](#-download--install)
@@ -17,37 +19,61 @@
 
 <br />
 
-<img src="docs/screenshots/council.png" alt="Murmur — Architecture Council & Live Activity (Dark)" width="100%" />
+<img src="docs/screenshots/council.png" alt="murmur — Architecture Council & Live Activity (Dark)" width="100%" />
 
 <details>
 <summary><strong>☀️ View Light Theme</strong></summary>
 <br />
-<img src="docs/screenshots/council-light.png" alt="Murmur — Architecture Council (Light)" width="100%" />
+<img src="docs/screenshots/council-light.png" alt="murmur — Architecture Council (Light)" width="100%" />
 </details>
 
 </div>
 
 ---
 
-## Why Murmur?
+## Why murmur?
 
 You already pay for and stay signed into **Claude Code**, **Codex CLI**, **Antigravity (`agy`)**, **Gemini CLI**, and **OpenCode**. You shouldn't have to buy separate API keys or juggle six terminal windows just to get them working together.
 
-Murmur wraps the CLIs already installed on your machine into a single native desktop OS:
+murmur wraps the CLIs already installed on your machine into a single native desktop OS:
 
 - **Zero API keys, zero double-billing** — drives your existing authenticated local CLI sessions directly.
 - **Chat with your agents like a team** — 1:1 direct threads, `@mention` rooms, side-by-side **Council** comparisons, sequential **Relay** chains, and **1-click Handoff** when an agent hits a rate limit or you want a second opinion.
 - **Live structured execution** — streaming Markdown & Shiki syntax-highlighted diffs, collapsible thinking, live tool-call cards, and a vertical **Live Activity** timeline with raw terminal logs.
-- **Shared Brain Vault** — point Murmur at any local Obsidian/Markdown vault (`AGENTS.md`, `coordination/POLICY.md`, `Brain/`, `Journal/`). Every agent inherits the same rules and context automatically, with a built-in note browser.
-- **Unified MCP Hub** — connect external MCP servers (**AI Awaaz**, **Canva**, or any custom HTTP/stdio MCP) **once** inside Murmur, and expose **one** local Murmur MCP server (`http://127.0.0.1:8787/mcp`) to every CLI agent.
-- **All-in-one built-in Creator Studio** — **PostPilot** (social scheduler), **Production Desk** (video pipeline), and **Narration Studio** (voice & podcast studio) are baked directly into the app. One install, zero extra repos or servers.
+- **Shared Brain Vault** — point murmur at any local Obsidian/Markdown vault (`AGENTS.md`, `coordination/POLICY.md`, `Brain/`, `Journal/`). Every agent inherits the same rules and context automatically, with a built-in note browser.
+- **Unified MCP Hub** — connect external MCP servers (**AI Awaaz**, **Canva**, or any custom HTTP/stdio MCP) **once** inside murmur, and expose **one** local murmur MCP server (`http://127.0.0.1:8787/mcp`) to every CLI agent.
+- **Built-in Creator Studio** — **PostPilot** (social scheduler), **Production Desk** (video pipeline), and **Narration Studio** (voice & podcast workspace) live inside the app. Computer reply voices work without a separate voice server; trained voice synthesis uses a connected Voice Studio engine or AI Awaaz.
 - **Pure frosted-glass native UI** — Windows Acrylic & macOS Vibrancy translucency, Dark & Light themes, `Ctrl/⌘+K` command palette, system tray, and unfocused OS notifications.
 
 ---
 
 ## What's Inside
 
+### Meet your companion
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="src/renderer/src/assets/mascots/muri.png" alt="Muri, the thoughtful starling and default companion" width="150" /><br /><strong>Muri</strong><br />The thoughtful starling · Default</td>
+    <td align="center" width="33%"><img src="src/renderer/src/assets/mascots/pip.png" alt="Pip, the quiet pebble companion" width="150" /><br /><strong>Pip</strong><br />The quiet companion</td>
+    <td align="center" width="33%"><img src="src/renderer/src/assets/mascots/fold.png" alt="Fold, the little paper bird organiser" width="150" /><br /><strong>Fold</strong><br />The little organiser</td>
+  </tr>
+</table>
+
+**Muri**, the thoughtful starling, is murmur’s default companion. Click its face beside the app name to ask for a new look, or ask in any crew chat:
+
+- `murmur, switch to Pip` — the quiet pebble companion.
+- `murmur, switch to Fold` — the little paper organiser.
+- `murmur, use my own GIF as my mascot` — choose a local animated GIF.
+- `/mascot muri` — return to Muri.
+
+Your choice is remembered on this computer. GIFs up to 5 MB and 2048 × 2048 pixels are saved inside murmur; moving the original file won’t break them. Mascot commands run locally without a model call. Your crew names, models, and individual avatars stay yours.
+
 ### 1. Multi-Agent Messenger (`Crew` & `Chats`)
+
+**Talk to murmur:** the composer’s microphone records up to one minute and transcribes it locally using Windows English speech recognition. Review the transcript before sending. The headphones button opens voice replies: use a voice available on your computer (the default source), or select one from your Narration Studio library. Hear the latest reply, or opt into reading new replies aloud. Recording and playback stop when you change chats. Council replies are played manually.
+
+**Trained voice playback:** start your local Voice Studio on `127.0.0.1:7860`, choose “Narration Studio voices” in the voice panel, connect its folder, and refresh voices. Select the voice you want from your own library; personal voices are never product defaults. The local API token stays in the main process. The adapter verifies the selected voice against the live library without changing Studio’s selected voice or training anything. AI Awaaz voices remain available through the existing MCP connection. Voice generation may take a moment; an offline engine shows an actionable error. `NARRATION_STUDIO_DIR` is also supported for local setup.
+
 | Mode | How it works |
 |---|---|
 | **Direct (1:1)** | Ongoing conversation with native CLI session resume (`--resume`, `codex exec resume`, `--conversation`, `--session`) and automatic transcript fallback. |
@@ -63,9 +89,9 @@ Supported out of the box: **Claude Code**, **Codex CLI**, **Antigravity (`agy`)*
 ### 2. Unified MCP Hub
 Connect external MCP services once and let every built-in Studio module and CLI agent share them through a single local endpoint.
 
-<img src="docs/screenshots/mcp-hub.png" alt="Murmur Unified MCP Hub" width="100%" />
+<img src="docs/screenshots/mcp-hub.png" alt="murmur Unified MCP Hub" width="100%" />
 
-- **Inbound Murmur MCP Server** (`http://127.0.0.1:8787/mcp`): exposes `postpilot_*`, `production_*`, `narration_*`, `brain_*`, and `murmur_*` tools with copyable 1-line connect commands for Claude Code, Codex, and Antigravity.
+- **Inbound murmur MCP Server** (`http://127.0.0.1:8787/mcp`): exposes `postpilot_*`, `production_*`, `narration_*`, `brain_*`, and `murmur_*` tools with copyable 1-line connect commands for Claude Code, Codex, and Antigravity.
 - **Outbound MCP Connections**: configure **AI Awaaz**, **Canva**, or any custom HTTP/stdio MCP server with live connection testing and tool discovery.
 
 ---

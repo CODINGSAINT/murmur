@@ -15,6 +15,7 @@ import type {
   ConversationDraft,
   McpConnectionDraft,
   Message,
+  MascotReply,
   MurmurEvent,
   NarrationGenerateInput,
   NarrationPronunciation,
@@ -33,7 +34,10 @@ import type { MurmurOrchestrator } from './engine'
 import { cleanupWorktree, inspectWorktreeChanges, mergeWorktreeIntoMain } from './engine/worktree'
 import type { McpHubService } from './mcp/hub'
 import type { RuntimeRegistry } from './runtimes'
-import type { MurmurStore } from './store'
+import { newId, type MurmurStore } from './store'
+import { customizeMascot } from './mascot'
+import { parseMascotRequest } from '../shared/mascot'
+import { speakReply, transcribeVoice } from './voice'
 import type { NarrationService } from './studio/narration/service'
 import type { PostPilotService } from './studio/postpilot/service'
 import type { ProductionDeskService } from './studio/production/service'
@@ -70,6 +74,23 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
     narration,
     getMainWindow
   } = deps
+
+  const handleMascot = async (request: string): Promise<MascotReply> => {
+    const reply = await customizeMascot(request, store, async () => {
+      const options: Electron.OpenDialogOptions = {
+        title: 'Choose your murmur companion GIF',
+        properties: ['openFile'],
+        filters: [{ name: 'Animated GIF', extensions: ['gif'] }]
+      }
+      const win = getMainWindow()
+      const result = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options)
+      return result.canceled ? null : result.filePaths[0] || null
+    })
+    if (reply.settings) broadcastEvent({ type: 'settings.changed', settings: reply.settings })
+    return reply
+  }
 
   const handlers: {
     [K in ApiMethodName]: (
@@ -211,7 +232,39 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
     },
 
     // ── runs ──
-    sendMessage: async (_, input: SendMessageInput) => orchestrator.sendMessage(input),
+    sendMessage: async (_, input: SendMessageInput) => {
+      if (!parseMascotRequest(input.text)) return orchestrator.sendMessage(input)
+      if (!store.getConversation(input.conversationId)) throw new Error('Conversation not found.')
+      const reply = await handleMascot(input.text)
+      const now = Date.now()
+      const userMessage: Message = {
+        id: newId('msg'),
+        conversationId: input.conversationId,
+        role: 'user',
+        text: input.text,
+        tools: [],
+        status: 'done',
+        createdAt: now
+      }
+      const response: Message = {
+        id: newId('msg'),
+        conversationId: input.conversationId,
+        role: 'system',
+        text: reply.message || '',
+        tools: [],
+        status: 'done',
+        createdAt: now + 1
+      }
+      for (const message of [userMessage, response]) {
+        store.appendMessage(message)
+        broadcastEvent({ type: 'message.upserted', message })
+      }
+      const conversation = store.updateConversation(input.conversationId, {
+        lastMessagePreview: response.text
+      })
+      broadcastEvent({ type: 'conversation.upserted', conversation })
+      return { userMessage, agentMessages: [response] }
+    },
     handoff: async (_, input: HandoffInput) => orchestrator.handoff(input),
     cancelRun: async (_, messageId: string) => orchestrator.cancelRun(messageId),
     retry: async (_, messageId: string) => orchestrator.retry(messageId),
@@ -219,6 +272,19 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
 
     // ── settings ──
     getSettings: async () => store.getSettings(),
+    narConnectLocalStudio: async (_, directory: string) => {
+      const state = await narration.connectLocalStudio(directory)
+      const settings = store.updateSettings({ voiceStudioDir: directory })
+      broadcastEvent({ type: 'settings.changed', settings })
+      return state
+    },
+    transcribeVoice: async (_, wav: Uint8Array) => transcribeVoice(wav),
+    speakReply: async (_, messageId: string) => {
+      const found = store.findMessageById(messageId)
+      if (!found) throw new Error('Reply not found.')
+      return speakReply(found.message, store.getSettings(), narration)
+    },
+    customizeMascot: async (_, request: string) => handleMascot(request),
     updateSettings: async (_, patch: Partial<Settings>) => store.updateSettings(patch),
 
     // ── unified MCP hub ──
@@ -323,10 +389,7 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
     const channel = channelFor(method)
     ipcMain.removeHandler(channel)
     ipcMain.handle(channel, (event, ...args: unknown[]) => {
-      const fn = handlers[method] as (
-        ev: Electron.IpcMainInvokeEvent,
-        ...a: unknown[]
-      ) => unknown
+      const fn = handlers[method] as (ev: Electron.IpcMainInvokeEvent, ...a: unknown[]) => unknown
       return fn(event, ...args)
     })
   }

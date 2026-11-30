@@ -1,5 +1,6 @@
 import { Activity, Moon, PanelLeft, Settings, Sun } from 'lucide-react'
 import { useMurmurStore } from '../store/useMurmurStore'
+import { CompanionButton } from './CompanionButton'
 import { isMockApi } from '../lib/api'
 import { cn } from '../lib/utils'
 
@@ -19,7 +20,9 @@ export function TitleBar({ resolvedTheme }: TitleBarProps): React.JSX.Element {
 
   const isMac = appInfo?.platform === 'darwin'
   const isWindowsOrLinux = !isMac
-  const activeCount = Object.values(presence).filter((p) => p === 'thinking' || p === 'working').length
+  const activeCount = Object.values(presence).filter(
+    (p) => p === 'thinking' || p === 'working'
+  ).length
 
   const toggleTheme = (): void => {
     updateSettings({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })
@@ -46,15 +49,9 @@ export function TitleBar({ resolvedTheme }: TitleBarProps): React.JSX.Element {
         </button>
 
         <div className="flex items-center gap-2">
-          <span
-            className="inline-block h-2 w-2 rounded-full"
-            style={{
-              background: activeCount > 0 ? 'var(--accent)' : 'var(--text-muted)',
-              boxShadow: activeCount > 0 ? '0 0 8px var(--accent)' : 'none'
-            }}
-          />
+          <CompanionButton />
           <span className="text-[12.5px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-            Murmur
+            murmur
           </span>
           {isMockApi() && (
             <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-hover)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
@@ -82,7 +79,11 @@ export function TitleBar({ resolvedTheme }: TitleBarProps): React.JSX.Element {
           aria-label="Toggle theme"
           className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
-          {resolvedTheme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          {resolvedTheme === 'dark' ? (
+            <Sun className="h-3.5 w-3.5" />
+          ) : (
+            <Moon className="h-3.5 w-3.5" />
+          )}
         </button>
 
         <button

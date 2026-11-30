@@ -26,12 +26,20 @@ const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   flockIntensity: 0.7,
   sendOnEnter: true,
-  onboarded: false
+  onboarded: false,
+  mascot: 'muri'
 }
 
 const SEED_PERSONAS: Record<
   string,
-  { name: string; handle: string; avatar: string; color: string; tagline: string; instructions: string }
+  {
+    name: string
+    handle: string
+    avatar: string
+    color: string
+    tagline: string
+    instructions: string
+  }
 > = {
   claude: {
     name: 'Ada',
@@ -170,7 +178,10 @@ export class MurmurStore {
 
   // ───────────────────────────── Seeding ─────────────────────────────
 
-  seedIfEmpty(runtimes: RuntimeInfo[]): { seededAgents: Agent[]; seededConversation?: Conversation } {
+  seedIfEmpty(runtimes: RuntimeInfo[]): {
+    seededAgents: Agent[]
+    seededConversation?: Conversation
+  } {
     if (this.agents.length > 0 || this.conversations.length > 0) {
       return { seededAgents: [] }
     }
@@ -230,7 +241,7 @@ export class MurmurStore {
       id: newId('msg'),
       conversationId: welcomeConv.id,
       role: 'system',
-      text: `Welcome to **Murmur**! Detected crew: ${handlesList}.\n\nMention an agent with \`@handle\`, switch to **Council** to ask everyone in parallel, **Relay** to chain replies, or **Hand off** any run to another agent.`,
+      text: `Welcome to **murmur**! Detected crew: ${handlesList}.\n\nMention an agent with \`@handle\`, switch to **Council** to ask everyone in parallel, **Relay** to chain replies, or **Hand off** any run to another agent.`,
       tools: [],
       status: 'done',
       createdAt: now
@@ -253,10 +264,11 @@ export class MurmurStore {
 
   createAgent(draft: AgentDraft): Agent {
     const now = Date.now()
-    const baseHandle = draft.handle
-      .toLowerCase()
-      .replace(/[^a-z0-9-_]/g, '')
-      .slice(0, 32) || 'agent'
+    const baseHandle =
+      draft.handle
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, '')
+        .slice(0, 32) || 'agent'
     let handle = baseHandle
     let suffix = 2
     while (this.agents.some((a) => a.handle === handle)) {
@@ -280,7 +292,10 @@ export class MurmurStore {
     const nextHandle = patch.handle
       ? patch.handle.toLowerCase().replace(/[^a-z0-9-_]/g, '')
       : this.agents[idx].handle
-    if (nextHandle !== this.agents[idx].handle && this.agents.some((a) => a.handle === nextHandle && a.id !== id)) {
+    if (
+      nextHandle !== this.agents[idx].handle &&
+      this.agents.some((a) => a.handle === nextHandle && a.id !== id)
+    ) {
       throw new Error(`Handle "@${nextHandle}" is already taken.`)
     }
     const prevName = this.agents[idx].name
@@ -474,7 +489,12 @@ export class MurmurStore {
     return this.sessions[this.sessionKey(conversationId, agentId)]
   }
 
-  setSession(conversationId: string, agentId: string, sessionId: string, lastSeenMessageId?: string): void {
+  setSession(
+    conversationId: string,
+    agentId: string,
+    sessionId: string,
+    lastSeenMessageId?: string
+  ): void {
     this.sessions[this.sessionKey(conversationId, agentId)] = {
       sessionId,
       lastSeenMessageId,

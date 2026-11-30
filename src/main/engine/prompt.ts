@@ -73,10 +73,10 @@ export function assemblePrompt(opts: AssemblePromptOptions): string {
 
     if (conversation.kind === 'group') {
       headerParts.push(
-        `You are in Murmur, a group chat titled "${conversation.title}" with the user (@user) and agents: ${roster}.`
+        `You are in murmur, a group chat titled "${conversation.title}" with the user (@user) and agents: ${roster}.`
       )
     } else {
-      headerParts.push(`You are in Murmur, a direct chat with the user (@user).`)
+      headerParts.push(`You are in murmur, a direct chat with the user (@user).`)
     }
 
     const brainContext = buildBrainContext(settings.memoryDir, agent.runtimeId)
@@ -182,7 +182,7 @@ export function assembleHandoffPrompt(opts: AssembleHandoffPromptOptions): strin
     parts.push(toAgent.instructions.trim())
   }
   parts.push(
-    `You are in Murmur (${conversation.title}, crew: ${roster}). Work has been handed off to you from @${fromAgent?.handle ?? 'previous-agent'}.`
+    `You are in murmur (${conversation.title}, crew: ${roster}). Work has been handed off to you from @${fromAgent?.handle ?? 'previous-agent'}.`
   )
   const brainContext = buildBrainContext(settings.memoryDir, toAgent.runtimeId)
   if (brainContext) {
