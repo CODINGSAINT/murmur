@@ -38,11 +38,18 @@ import { newId, type MurmurStore } from './store'
 import { customizeMascot } from './mascot'
 import { parseMascotRequest } from '../shared/mascot'
 import { speakReply, transcribeVoice } from './voice'
+import type { MobileRemoteServer } from './remote/server'
 import type { NarrationService } from './studio/narration/service'
 import type { PostPilotService } from './studio/postpilot/service'
 import type { ProductionDeskService } from './studio/production/service'
 
 export type ApiMethodName = (typeof API_METHODS)[number]
+
+let remoteEventSink: ((event: MurmurEvent) => void) | null = null
+
+export function setRemoteEventSink(sink: ((event: MurmurEvent) => void) | null): void {
+  remoteEventSink = sink
+}
 
 export function broadcastEvent(event: MurmurEvent): void {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -50,6 +57,7 @@ export function broadcastEvent(event: MurmurEvent): void {
       win.webContents.send(EVENT_CHANNEL, event)
     }
   }
+  remoteEventSink?.(event)
 }
 
 export interface RegisterIpcDeps {
@@ -60,6 +68,7 @@ export interface RegisterIpcDeps {
   postPilot: PostPilotService
   productionDesk: ProductionDeskService
   narration: NarrationService
+  remote: MobileRemoteServer
   getMainWindow: () => BrowserWindow | null
 }
 
@@ -72,6 +81,7 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
     postPilot,
     productionDesk,
     narration,
+    remote,
     getMainWindow
   } = deps
 
@@ -382,7 +392,16 @@ export function registerIpcHandlers(deps: RegisterIpcDeps): void {
       }
       store.updateMessage(updated, true)
       broadcastEvent({ type: 'message.upserted', message: updated })
-    }
+    },
+
+    // ── mobile remote control ──
+    remoteGetStatus: async () => remote.getStatus(),
+    remoteStart: async () => remote.start(),
+    remoteStop: async () => remote.stop(),
+    remoteApprove: async (_, requestId: string) => remote.approveRequest(requestId),
+    remoteDeny: async (_, requestId: string) => remote.denyRequest(requestId),
+    remoteDisconnect: async (_, deviceId: string) => remote.disconnectDevice(deviceId),
+    remoteRotateQr: async () => remote.rotateQr()
   }
 
   for (const method of API_METHODS) {

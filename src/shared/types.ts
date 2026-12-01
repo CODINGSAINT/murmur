@@ -499,6 +499,38 @@ export interface BrainSummary {
   recentNotes: BrainNoteSummary[]
 }
 
+// ───────────────────────────── Mobile Remote Control (Direct LAN + QR Pairing) ─────────────────────────────
+
+export interface RemotePendingRequest {
+  id: string
+  deviceName: string
+  userAgent: string
+  ip: string
+  code: string
+  requestedAt: number
+}
+
+export interface RemoteConnectedDevice {
+  id: string
+  deviceName: string
+  ip: string
+  connectedAt: number
+  lastSeenAt: number
+}
+
+export interface RemoteControlStatus {
+  running: boolean
+  protocol: 'https' | 'http'
+  host: string
+  port: number
+  url: string
+  qrDataUrl: string
+  pairingCode: string
+  pendingRequests: RemotePendingRequest[]
+  devices: RemoteConnectedDevice[]
+  error?: string
+}
+
 // ───────────────────────────── Live events (main → renderer) ─────────────────────────────
 
 export type MurmurEvent =
@@ -522,3 +554,4 @@ export type MurmurEvent =
   | { type: 'postpilot.changed'; state: PostPilotState }
   | { type: 'production.changed'; state: ProductionState }
   | { type: 'narration.changed'; state: NarrationState }
+  | { type: 'remote.changed'; status: RemoteControlStatus }

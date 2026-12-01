@@ -27,6 +27,7 @@ import type {
   ProductionJob,
   ProductionScript,
   ProductionState,
+  RemoteControlStatus,
   RuntimeDefinition,
   RuntimeInfo,
   Settings,
@@ -78,6 +79,7 @@ export interface MurmurStore {
   postPilot: PostPilotState | null
   production: ProductionState | null
   narration: NarrationState | null
+  remoteStatus: RemoteControlStatus | null
 
   // UI state
   activeView: ActiveView
@@ -93,6 +95,7 @@ export interface MurmurStore {
   newGroupOpen: boolean
   settingsOpen: boolean
   settingsTab: 'general' | 'engine' | 'runtimes' | 'about'
+  remoteDialogOpen: boolean
 
   // UI actions
   init: () => Promise<void>
@@ -110,6 +113,14 @@ export interface MurmurStore {
   setNewGroupOpen: (v: boolean) => void
   openSettings: (tab?: 'general' | 'engine' | 'runtimes' | 'about') => void
   closeSettings: () => void
+  setRemoteDialogOpen: (v: boolean) => void
+  refreshRemoteStatus: () => Promise<RemoteControlStatus>
+  startRemote: () => Promise<RemoteControlStatus>
+  stopRemote: () => Promise<RemoteControlStatus>
+  approveRemote: (requestId: string) => Promise<RemoteControlStatus>
+  denyRemote: (requestId: string) => Promise<RemoteControlStatus>
+  disconnectRemote: (deviceId: string) => Promise<RemoteControlStatus>
+  rotateRemoteQr: () => Promise<RemoteControlStatus>
 
   // Chat & Agent domain actions
   sendMessage: (text: string, targetAgentIds?: string[]) => Promise<void>
@@ -392,6 +403,11 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
         set({ narration: event.state })
         break
       }
+
+      case 'remote.changed': {
+        set({ remoteStatus: event.status })
+        break
+      }
     }
   }
 
@@ -414,6 +430,7 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
     postPilot: null,
     production: null,
     narration: null,
+    remoteStatus: null,
 
     activeView: { kind: 'chat' },
     activeConversationId: null,
@@ -428,6 +445,7 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
     newGroupOpen: false,
     settingsOpen: false,
     settingsTab: 'general',
+    remoteDialogOpen: false,
 
     async init() {
       if (get().initialized) return
@@ -837,6 +855,56 @@ export const useMurmurStore = create<MurmurStore>((set, get) => {
       const narration = await api.narSetOutputDir(dir)
       set({ narration })
       return narration
+    },
+
+    // ── Mobile Remote Control ──
+    setRemoteDialogOpen(v) {
+      set({ remoteDialogOpen: v })
+      if (v) {
+        void get().refreshRemoteStatus()
+      }
+    },
+    async refreshRemoteStatus() {
+      const api = await getApi()
+      const remoteStatus = await api.remoteGetStatus()
+      set({ remoteStatus })
+      return remoteStatus
+    },
+    async startRemote() {
+      const api = await getApi()
+      const remoteStatus = await api.remoteStart()
+      set({ remoteStatus })
+      return remoteStatus
+    },
+    async stopRemote() {
+      const api = await getApi()
+      const remoteStatus = await api.remoteStop()
+      set({ remoteStatus })
+      return remoteStatus
+    },
+    async approveRemote(requestId) {
+      const api = await getApi()
+      const remoteStatus = await api.remoteApprove(requestId)
+      set({ remoteStatus })
+      return remoteStatus
+    },
+    async denyRemote(requestId) {
+      const api = await getApi()
+      const remoteStatus = await api.remoteDeny(requestId)
+      set({ remoteStatus })
+      return remoteStatus
+    },
+    async disconnectRemote(deviceId) {
+      const api = await getApi()
+      const remoteStatus = await api.remoteDisconnect(deviceId)
+      set({ remoteStatus })
+      return remoteStatus
+    },
+    async rotateRemoteQr() {
+      const api = await getApi()
+      const remoteStatus = await api.remoteRotateQr()
+      set({ remoteStatus })
+      return remoteStatus
     }
   }
 })

@@ -10,6 +10,7 @@ import { CommandPalette } from './components/CommandPalette'
 import { AgentStudioDialog } from './components/AgentStudioDialog'
 import { NewGroupDialog } from './components/NewGroupDialog'
 import { SettingsDialog } from './components/SettingsDialog'
+import { RemoteApprovalPopup, RemoteControlDialog } from './components/RemoteControlDialog'
 import { OnboardingOverlay } from './components/OnboardingOverlay'
 import { McpHubPane } from './components/studio/McpHubPane'
 import { PostPilotPane } from './components/studio/PostPilotPane'
@@ -71,7 +72,8 @@ export default function App(): React.JSX.Element {
         openSettings('general')
       } else if (e.key === 'Escape') {
         const s = useMurmurStore.getState()
-        if (s.settingsOpen) s.closeSettings()
+        if (s.remoteDialogOpen) s.setRemoteDialogOpen(false)
+        else if (s.settingsOpen) s.closeSettings()
         else if (s.agentStudio.open) s.closeAgentStudio()
         else if (s.newGroupOpen) s.setNewGroupOpen(false)
       }
@@ -192,6 +194,8 @@ export default function App(): React.JSX.Element {
       <AgentStudioDialog />
       <NewGroupDialog />
       <SettingsDialog />
+      <RemoteControlDialog />
+      <RemoteApprovalPopup />
     </div>
   )
 }

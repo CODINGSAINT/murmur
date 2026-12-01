@@ -17,6 +17,7 @@ import type {
   PostPilotState,
   ProductionJob,
   ProductionState,
+  RemoteControlStatus,
   RuntimeDefinition,
   RuntimeInfo,
   Settings,
@@ -1374,6 +1375,99 @@ export function createMockApi(): MurmurApi {
       return { ok: true, message: 'Merged branch cleanly (preview mode).' }
     },
     async worktreeDiscard() {},
+
+    // ── Mobile Remote Control ──
+    async remoteGetStatus(): Promise<RemoteControlStatus> {
+      return {
+        running: false,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 0,
+        url: '',
+        qrDataUrl: '',
+        pairingCode: '',
+        pendingRequests: [],
+        devices: []
+      }
+    },
+    async remoteStart(): Promise<RemoteControlStatus> {
+      return {
+        running: true,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 47821,
+        url: 'https://192.168.1.42:47821/?pair=preview',
+        qrDataUrl: '',
+        pairingCode: '4829',
+        pendingRequests: [],
+        devices: []
+      }
+    },
+    async remoteStop(): Promise<RemoteControlStatus> {
+      return {
+        running: false,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 0,
+        url: '',
+        qrDataUrl: '',
+        pairingCode: '',
+        pendingRequests: [],
+        devices: []
+      }
+    },
+    async remoteApprove(): Promise<RemoteControlStatus> {
+      return {
+        running: true,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 47821,
+        url: 'https://192.168.1.42:47821/?pair=preview',
+        qrDataUrl: '',
+        pairingCode: '4829',
+        pendingRequests: [],
+        devices: []
+      }
+    },
+    async remoteDeny(): Promise<RemoteControlStatus> {
+      return {
+        running: true,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 47821,
+        url: 'https://192.168.1.42:47821/?pair=preview',
+        qrDataUrl: '',
+        pairingCode: '4829',
+        pendingRequests: [],
+        devices: []
+      }
+    },
+    async remoteDisconnect(): Promise<RemoteControlStatus> {
+      return {
+        running: true,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 47821,
+        url: 'https://192.168.1.42:47821/?pair=preview',
+        qrDataUrl: '',
+        pairingCode: '4829',
+        pendingRequests: [],
+        devices: []
+      }
+    },
+    async remoteRotateQr(): Promise<RemoteControlStatus> {
+      return {
+        running: true,
+        protocol: 'https',
+        host: '192.168.1.42',
+        port: 47821,
+        url: 'https://192.168.1.42:47821/?pair=preview2',
+        qrDataUrl: '',
+        pairingCode: '7314',
+        pendingRequests: [],
+        devices: []
+      }
+    },
 
     onEvent(listener) {
       listeners.add(listener)

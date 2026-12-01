@@ -1,4 +1,4 @@
-import { Activity, Moon, PanelLeft, Settings, Sun } from 'lucide-react'
+import { Activity, Moon, PanelLeft, Settings, Smartphone, Sun } from 'lucide-react'
 import { useMurmurStore } from '../store/useMurmurStore'
 import { CompanionButton } from './CompanionButton'
 import { isMockApi } from '../lib/api'
@@ -17,12 +17,18 @@ export function TitleBar({ resolvedTheme }: TitleBarProps): React.JSX.Element {
   const openSettings = useMurmurStore((s) => s.openSettings)
   const updateSettings = useMurmurStore((s) => s.updateSettings)
   const presence = useMurmurStore((s) => s.presence)
+  const remoteStatus = useMurmurStore((s) => s.remoteStatus)
+  const remoteDialogOpen = useMurmurStore((s) => s.remoteDialogOpen)
+  const setRemoteDialogOpen = useMurmurStore((s) => s.setRemoteDialogOpen)
 
   const isMac = appInfo?.platform === 'darwin'
   const isWindowsOrLinux = !isMac
   const activeCount = Object.values(presence).filter(
     (p) => p === 'thinking' || p === 'working'
   ).length
+  const remoteRunning = Boolean(remoteStatus?.running)
+  const remoteDevices = remoteStatus?.devices.length ?? 0
+  const remotePending = remoteStatus?.pendingRequests.length ?? 0
 
   const toggleTheme = (): void => {
     updateSettings({ theme: resolvedTheme === 'dark' ? 'light' : 'dark' })
@@ -72,6 +78,31 @@ export function TitleBar({ resolvedTheme }: TitleBarProps): React.JSX.Element {
 
       {/* Right actions */}
       <div className="no-drag flex items-center gap-1">
+        <button
+          type="button"
+          onClick={() => setRemoteDialogOpen(!remoteDialogOpen)}
+          title={
+            remoteRunning
+              ? `Mobile Remote ON (${remoteDevices} connected)`
+              : 'Connect Mobile Remote (QR)'
+          }
+          aria-label="Mobile Remote Control"
+          className={cn(
+            'relative flex h-7 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium transition-colors',
+            remoteDialogOpen || remoteRunning
+              ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]'
+          )}
+        >
+          <Smartphone className="h-3.5 w-3.5" />
+          <span className="hidden md:inline">Remote</span>
+          {remotePending > 0 ? (
+            <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
+          ) : remoteRunning ? (
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          ) : null}
+        </button>
+
         <button
           type="button"
           onClick={toggleTheme}

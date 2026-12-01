@@ -6,13 +6,15 @@ import icon from '../../resources/icon.png?asset'
 import { getBrainSummary, readBrainNote } from './brain/service'
 import { MurmurOrchestrator } from './engine'
 import { fixProcessPath } from './env'
-import { broadcastEvent, registerIpcHandlers } from './ipc'
+import { broadcastEvent, registerIpcHandlers, setRemoteEventSink } from './ipc'
 import { McpHubService } from './mcp/hub'
+import { MobileRemoteServer } from './remote/server'
 import { RuntimeRegistry } from './runtimes'
 import { MurmurStore } from './store'
 import { NarrationService } from './studio/narration/service'
 import { PostPilotService } from './studio/postpilot/service'
 import { ProductionDeskService } from './studio/production/service'
+import { speakReply, transcribeVoice } from './voice'
 
 let mainWindow: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -20,6 +22,7 @@ let store: MurmurStore | null = null
 let orchestrator: MurmurOrchestrator | null = null
 let mcpHub: McpHubService | null = null
 let postPilot: PostPilotService | null = null
+let remoteServer: MobileRemoteServer | null = null
 let isQuitting = false
 
 // Single-instance lock
@@ -232,6 +235,28 @@ app.whenReady().then(async () => {
     }
   })
 
+  const activeStore = store
+  const activeOrchestrator = orchestrator
+
+  remoteServer = new MobileRemoteServer({
+    userDataDir,
+    listAgents: () => activeStore.listAgents(),
+    listConversations: () => activeStore.listConversations(),
+    listMessages: (conversationId) => activeStore.listMessages(conversationId),
+    getPresence: () => activeOrchestrator.getPresence(),
+    getSettings: () => activeStore.getSettings(),
+    sendMessage: (input) => activeOrchestrator.sendMessage(input),
+    cancelRun: (messageId) => activeOrchestrator.cancelRun(messageId),
+    transcribeVoice: (wav) => transcribeVoice(wav),
+    speakReply: async (messageId) => {
+      const found = activeStore.findMessageById(messageId)
+      if (!found) throw new Error('Reply not found.')
+      return speakReply(found.message, activeStore.getSettings(), narration)
+    },
+    emit: broadcastEvent
+  })
+  setRemoteEventSink((event) => remoteServer?.pushEvent(event))
+
   registerIpcHandlers({
     store,
     runtimes,
@@ -240,6 +265,7 @@ app.whenReady().then(async () => {
     postPilot,
     productionDesk,
     narration,
+    remote: remoteServer,
     getMainWindow: () => mainWindow
   })
 
@@ -271,6 +297,8 @@ app.whenReady().then(async () => {
 
 app.on('before-quit', () => {
   isQuitting = true
+  setRemoteEventSink(null)
+  void remoteServer?.stop()
   postPilot?.shutdown()
   void mcpHub?.shutdown()
   orchestrator?.dispose()

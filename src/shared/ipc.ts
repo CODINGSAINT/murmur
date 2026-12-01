@@ -30,6 +30,7 @@ import type {
   ProductionJob,
   ProductionScript,
   ProductionState,
+  RemoteControlStatus,
   RuntimeDefinition,
   RuntimeInfo,
   Settings
@@ -168,6 +169,15 @@ export interface MurmurApi {
   ): Promise<{ ok: boolean; message: string }>
   worktreeDiscard(conversationId: string, messageId: string): Promise<void>
 
+  // mobile remote control (direct LAN + QR approval)
+  remoteGetStatus(): Promise<RemoteControlStatus>
+  remoteStart(): Promise<RemoteControlStatus>
+  remoteStop(): Promise<RemoteControlStatus>
+  remoteApprove(requestId: string): Promise<RemoteControlStatus>
+  remoteDeny(requestId: string): Promise<RemoteControlStatus>
+  remoteDisconnect(deviceId: string): Promise<RemoteControlStatus>
+  remoteRotateQr(): Promise<RemoteControlStatus>
+
   // events
   onEvent(listener: (event: MurmurEvent) => void): () => void
 }
@@ -236,7 +246,14 @@ export const API_METHODS = [
   'readBrainNote',
   'worktreeDiff',
   'worktreeMerge',
-  'worktreeDiscard'
+  'worktreeDiscard',
+  'remoteGetStatus',
+  'remoteStart',
+  'remoteStop',
+  'remoteApprove',
+  'remoteDeny',
+  'remoteDisconnect',
+  'remoteRotateQr'
 ] as const satisfies readonly Exclude<keyof MurmurApi, 'onEvent'>[]
 
 export const EVENT_CHANNEL = 'murmur:event'
