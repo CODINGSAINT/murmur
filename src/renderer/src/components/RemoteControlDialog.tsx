@@ -278,9 +278,10 @@ export function RemoteControlDialog(): React.JSX.Element | null {
  */
 export function RemoteApprovalPopup(): React.JSX.Element | null {
   const dialogOpen = useMurmurStore((s) => s.remoteDialogOpen)
-  const pending = useMurmurStore((s) => s.remoteStatus?.pendingRequests ?? [])
+  const remoteStatus = useMurmurStore((s) => s.remoteStatus)
   const approveRemote = useMurmurStore((s) => s.approveRemote)
   const denyRemote = useMurmurStore((s) => s.denyRemote)
+  const pending = remoteStatus?.pendingRequests ?? []
 
   if (dialogOpen || pending.length === 0) return null
 
